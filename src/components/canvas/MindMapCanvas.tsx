@@ -1,0 +1,332 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { GRID_SIZE, MAX_ZOOM, MIN_ZOOM } from "@/config/constants";
+import { borderPoint } from "@/lib/geometry";
+import { clamp } from "@/lib/math";
+import { screenToWorld } from "@/lib/viewport";
+import type { NodeSizes } from "@/hooks/useNodeSizes";
+import type { ViewportApi } from "@/hooks/useViewport";
+import { useMapActions } from "@/hooks/useMapActions";
+import { useEditor } from "@/state/EditorContext";
+import { useMapStore } from "@/state/MapStoreContext";
+import type { Point, Viewport } from "@/types";
+import { ConnectionLayer } from "./ConnectionLayer";
+import { EmptyState } from "./EmptyState";
+import { LinkHint } from "./LinkHint";
+import { StepCard } from "./StepCard";
+
+type Gesture =
+  | {
+      type: "pan";
+      sx: number;
+      sy: number;
+      moved: boolean;
+      vx: number;
+      vy: number;
+    }
+  | {
+      type: "node";
+      sx: number;
+      sy: number;
+      moved: boolean;
+      id: string;
+      x0: number;
+      y0: number;
+    }
+  | { type: "edge"; sx: number; sy: number; moved: boolean; id: string }
+  | {
+      type: "elabel";
+      sx: number;
+      sy: number;
+      moved: boolean;
+      connectionId: string;
+      to: string;
+      x0: number;
+      y0: number;
+    }
+  | { type: "link"; sx: number; sy: number; moved: boolean; from: string }
+  | { type: "pinch"; d0: number; vp0: Viewport; cx: number; cy: number };
+
+interface Props {
+  viewport: ViewportApi;
+  sizes: NodeSizes;
+  onAddFirst: () => void;
+}
+
+/** The pannable, zoomable mat: steps, connections and every pointer gesture on them. */
+export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
+  const { map, apply, checkpoint } = useMapStore();
+  const { selection, select, linkFrom, setLinkFrom } = useEditor();
+  const { addStepAt, connect } = useMapActions();
+  const { vp, setVp, stageRef, persistSoon } = viewport;
+
+  const pointers = useRef(new Map<number, Point>());
+  const gesture = useRef<Gesture | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+
+  const local = useCallback(
+    (clientX: number, clientY: number): Point => {
+      const r = stageRef.current!.getBoundingClientRect();
+      return { x: clientX - r.left, y: clientY - r.top };
+    },
+    [stageRef],
+  );
+  const toWorld = (clientX: number, clientY: number) =>
+    screenToWorld(vp, local(clientX, clientY));
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("[data-overlay]")) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      gesture.current = {
+        type: "pinch",
+        d0: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        vp0: vp,
+        cx: (a.x + b.x) / 2,
+        cy: (a.y + b.y) / 2,
+      };
+      return;
+    }
+    const start = { sx: e.clientX, sy: e.clientY, moved: false };
+    const handle = target.closest<HTMLElement>("[data-handle]");
+    const node = target.closest<HTMLElement>("[data-node]");
+    const label = target.closest<HTMLElement>("[data-elabel]");
+    const edge = target.closest<Element>("[data-edge]");
+    if (handle)
+      gesture.current = {
+        ...start,
+        type: "link",
+        from: handle.dataset.handle!,
+      };
+    else if (node) {
+      const step = map?.nodes.find((n) => n.id === node.dataset.node);
+      if (step)
+        gesture.current = {
+          ...start,
+          type: "node",
+          id: step.id,
+          x0: step.x,
+          y0: step.y,
+        };
+    } else if (label)
+      gesture.current = {
+        ...start,
+        type: "elabel",
+        connectionId: label.dataset.elabel!,
+        to: label.dataset.eto!,
+        x0: parseFloat(label.style.left) || 0,
+        y0: parseFloat(label.style.top) || 0,
+      };
+    else if (edge)
+      gesture.current = {
+        ...start,
+        type: "edge",
+        id: edge.getAttribute("data-edge")!,
+      };
+    else gesture.current = { ...start, type: "pan", vx: vp.x, vy: vp.y };
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gesture.current;
+    if (!g) return;
+
+    if (g.type === "pinch") {
+      if (pointers.current.size < 2) return;
+      const [a, b] = [...pointers.current.values()];
+      const k = clamp(
+        (g.vp0.k * Math.hypot(a.x - b.x, a.y - b.y)) / g.d0,
+        MIN_ZOOM,
+        MAX_ZOOM,
+      );
+      const c = local(g.cx, g.cy);
+      const m = local((a.x + b.x) / 2, (a.y + b.y) / 2);
+      setVp({
+        x: m.x - (c.x - g.vp0.x) * (k / g.vp0.k),
+        y: m.y - (c.y - g.vp0.y) * (k / g.vp0.k),
+        k,
+      });
+      return;
+    }
+
+    const dx = e.clientX - g.sx;
+    const dy = e.clientY - g.sy;
+    if (!g.moved && Math.hypot(dx, dy) < 4) return;
+    const firstMove = !g.moved;
+    g.moved = true;
+
+    if (g.type === "pan") setVp({ x: g.vx + dx, y: g.vy + dy, k: vp.k });
+    else if (g.type === "node") {
+      if (firstMove) {
+        checkpoint();
+        setDraggingId(g.id);
+      }
+      apply(
+        {
+          type: "moveStep",
+          id: g.id,
+          x: g.x0 + dx / vp.k,
+          y: g.y0 + dy / vp.k,
+        },
+        "skip",
+      );
+    } else if (g.type === "elabel") {
+      if (firstMove) checkpoint();
+      apply(
+        {
+          type: "setConnectionWaypoint",
+          id: g.connectionId,
+          to: g.to,
+          point: { x: g.x0 + dx / vp.k, y: g.y0 + dy / vp.k },
+        },
+        "skip",
+      );
+    } else if (g.type === "link") {
+      const from = map?.nodes.find((n) => n.id === g.from);
+      if (!from) return;
+      const p = toWorld(e.clientX, e.clientY);
+      const s = borderPoint(from, sizes.sizeOf(from.id), p);
+      setPreview(`M${s.x},${s.y} L${p.x},${p.y}`);
+    }
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    const g = gesture.current;
+    if (!g) return;
+    if (g.type === "pinch") {
+      if (pointers.current.size === 0) {
+        gesture.current = null;
+        persistSoon();
+      }
+      return;
+    }
+    gesture.current = null;
+
+    if (g.type === "pan") {
+      if (g.moved) persistSoon();
+      else if (linkFrom) setLinkFrom(null);
+      else if (selection) select(null);
+    } else if (g.type === "node") {
+      setDraggingId(null);
+      if (g.moved) return;
+      if (linkFrom) {
+        if (linkFrom === g.id) setLinkFrom(null);
+        else connect(linkFrom, g.id);
+      } else select({ type: "node", id: g.id });
+    } else if (g.type === "edge") {
+      if (!g.moved) select({ type: "edge", id: g.id });
+    } else if (g.type === "elabel") {
+      if (!g.moved) select({ type: "edge", id: g.connectionId });
+    } else if (g.type === "link") {
+      setPreview(null);
+      const hit = document
+        .elementFromPoint?.(e.clientX, e.clientY)
+        ?.closest<HTMLElement>("[data-node]");
+      if (hit && hit.dataset.node !== g.from)
+        connect(g.from, hit.dataset.node!);
+      else if (!g.moved) setLinkFrom(g.from);
+    }
+  };
+
+  const onPointerCancel = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    gesture.current = null;
+    setPreview(null);
+    setDraggingId(null);
+  };
+
+  const onDoubleClick = (e: React.MouseEvent) => {
+    if (
+      (e.target as HTMLElement).closest(
+        "[data-node], [data-edge], [data-elabel], [data-overlay]",
+      )
+    )
+      return;
+    const p = toWorld(e.clientX, e.clientY);
+    addStepAt(p.x, p.y);
+  };
+
+  // Wheel needs a non-passive listener to stop the page from zooming.
+  const vpRef = useRef(vp);
+  vpRef.current = vp;
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const cur = vpRef.current;
+      const zoom =
+        e.ctrlKey || e.metaKey || (Math.abs(e.deltaY) > 40 && !e.deltaX);
+      if (zoom) {
+        const at = local(e.clientX, e.clientY);
+        const k = clamp(
+          cur.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)),
+          MIN_ZOOM,
+          MAX_ZOOM,
+        );
+        setVp({
+          x: at.x - (at.x - cur.x) * (k / cur.k),
+          y: at.y - (at.y - cur.y) * (k / cur.k),
+          k,
+        });
+      } else setVp({ x: cur.x - e.deltaX, y: cur.y - e.deltaY, k: cur.k });
+      persistSoon();
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [stageRef, local, setVp, persistSoon]);
+
+  const selectedNode = selection?.type === "node" ? selection.id : null;
+  const selectedEdge = selection?.type === "edge" ? selection.id : null;
+
+  return (
+    <main
+      ref={stageRef}
+      className="mm-stage absolute inset-0 overflow-hidden"
+      aria-label="Mind map canvas"
+      data-testid="canvas"
+      style={{
+        backgroundSize: `${GRID_SIZE * vp.k}px ${GRID_SIZE * vp.k}px`,
+        backgroundPosition: `${vp.x}px ${vp.y}px`,
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onDoubleClick={onDoubleClick}
+    >
+      <div
+        className="mm-layer"
+        style={{ transform: `translate(${vp.x}px, ${vp.y}px) scale(${vp.k})` }}
+      >
+        {map && (
+          <ConnectionLayer
+            map={map}
+            sizeOf={sizes.sizeOf}
+            selectedId={selectedEdge}
+            previewPath={preview}
+          />
+        )}
+        {map?.nodes.map((n) => (
+          <StepCard
+            key={n.id}
+            step={n}
+            selected={n.id === selectedNode}
+            linkTarget={!!linkFrom && linkFrom !== n.id}
+            dragging={n.id === draggingId}
+            onMeasure={sizes.report}
+            onOpen={(id) => select({ type: "node", id })}
+          />
+        ))}
+      </div>
+      {map && !map.nodes.length && <EmptyState onAdd={onAddFirst} />}
+      {linkFrom && <LinkHint onCancel={() => setLinkFrom(null)} />}
+    </main>
+  );
+}

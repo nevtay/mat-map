@@ -1,0 +1,101 @@
+import { useRef, useState } from 'react';
+import { Modal } from '@/components/layout/Modal';
+import { NeuButton } from '@/components/ui/NeuButton';
+import { Section } from '@/components/ui/Section';
+import { mediaFromUrl, mediaSrc, parseUserUrl } from '@/lib/media';
+import type { MediaItem } from '@/types';
+import { MediaCard } from './MediaCard';
+
+interface Props {
+  media: MediaItem[];
+  onAdd: (m: MediaItem) => void;
+  onRemove: (id: string) => void;
+  onUpload: (files: File[]) => void;
+  onError: (message: string) => void;
+}
+
+export function MediaSection({ media, onAdd, onRemove, onUpload, onError }: Props) {
+  const [url, setUrl] = useState('');
+  const [viewing, setViewing] = useState<MediaItem | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const addUrl = () => {
+    if (!url.trim()) return;
+    const parsed = parseUserUrl(url);
+    if (!parsed) {
+      onError('That doesn’t look like a web link.');
+      return;
+    }
+    onAdd(mediaFromUrl(parsed));
+    setUrl('');
+  };
+
+  return (
+    <Section
+      title="Media"
+      action={
+        <NeuButton variant="pill-accent" className="px-3 py-1 text-xs" onClick={() => fileInput.current?.click()}>
+          Upload
+        </NeuButton>
+      }
+    >
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*,video/*,application/pdf"
+        multiple
+        hidden
+        data-testid="file-input"
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = '';
+          if (files.length) onUpload(files);
+        }}
+      />
+      <div className="mb-3 flex gap-2">
+        <label htmlFor="media-url" className="sr-only">
+          Media link
+        </label>
+        <input
+          id="media-url"
+          type="url"
+          inputMode="url"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addUrl();
+            }
+          }}
+          placeholder="Paste a YouTube or web link"
+          className="min-w-0 flex-1 rounded-2xl bg-transparent px-3 py-2 text-sm shadow-nm-in-sm outline-none placeholder:text-ink3 focus:shadow-nm-in"
+        />
+        <NeuButton variant="pill" className="shrink-0 rounded-2xl px-3 text-sm font-semibold" onClick={addUrl}>
+          Add
+        </NeuButton>
+      </div>
+
+      {media.length ? (
+        <ul className="grid grid-cols-2 gap-3">
+          {media.map((m) => (
+            <MediaCard key={m.id} media={m} onRemove={() => onRemove(m.id)} onView={() => setViewing(m)} />
+          ))}
+        </ul>
+      ) : (
+        <p className="rounded-2xl px-4 py-3 text-sm text-ink3 shadow-nm-in-sm">No media yet. Upload a clip from class or paste an instructional link.</p>
+      )}
+
+      {viewing && (
+        <Modal label={viewing.name} onClose={() => setViewing(null)}>
+          <div className="relative max-h-full max-w-4xl rounded-[28px] bg-base p-3 shadow-nm-lg">
+            <NeuButton className="absolute right-5 top-5 h-9 w-9 rounded-xl bg-base" onClick={() => setViewing(null)} aria-label="Close">
+              ✕
+            </NeuButton>
+            <img src={mediaSrc(viewing)} alt={viewing.name} className="max-h-[80vh] rounded-2xl" />
+          </div>
+        </Modal>
+      )}
+    </Section>
+  );
+}

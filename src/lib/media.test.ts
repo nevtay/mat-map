@@ -1,0 +1,44 @@
+import { classifyUrl, fileMediaType, hostOf, mediaFromUrl, parseUserUrl } from './media';
+
+describe('parseUserUrl', () => {
+  it('adds https:// when missing', () => {
+    expect(parseUserUrl('youtube.com/watch?v=abc')?.href).toBe('https://youtube.com/watch?v=abc');
+  });
+
+  it.each(['', '   ', 'not a link', 'http://'])('rejects %p', (raw) => {
+    expect(parseUserUrl(raw)).toBeNull();
+  });
+});
+
+describe('classifyUrl', () => {
+  it.each([
+    ['https://www.youtube.com/watch?v=x', 'video'],
+    ['https://youtu.be/x', 'video'],
+    ['https://example.com/clip.MP4', 'video'],
+    ['https://example.com/a.jpeg', 'image'],
+    ['https://example.com/notes.pdf', 'pdf'],
+    ['https://example.com/blog', 'link'],
+  ])('%s is %s', (url, type) => {
+    expect(classifyUrl(new URL(url))).toBe(type);
+  });
+});
+
+describe('media records', () => {
+  it('builds a readable name from the link', () => {
+    const m = mediaFromUrl(new URL('https://www.youtube.com/watch?v=x'));
+    expect(m).toMatchObject({ kind: 'url', type: 'video', name: 'youtube.com/watch' });
+  });
+
+  it('maps file mime types', () => {
+    expect(fileMediaType('image/png')).toBe('image');
+    expect(fileMediaType('video/mp4')).toBe('video');
+    expect(fileMediaType('application/pdf')).toBe('pdf');
+    expect(fileMediaType('text/plain')).toBeNull();
+  });
+
+  it('extracts hosts safely', () => {
+    expect(hostOf('https://www.bjjfanatics.com/x')).toBe('bjjfanatics.com');
+    expect(hostOf('nope')).toBe('link');
+    expect(hostOf(undefined)).toBe('');
+  });
+});

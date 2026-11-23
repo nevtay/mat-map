@@ -1,0 +1,14 @@
+export const SCHEMA_VERSION = 2;
+export const MIN_ZOOM = 0.25;
+export const MAX_ZOOM = 2.5;
+export const GRID_SIZE = 24;
+export const DEFAULT_NODE_SIZE = { w: 196, h: 90 };
+export const HISTORY_LIMIT = 60;
+export const SAVE_DEBOUNCE_MS = 500;
+export const LOCAL_MEDIA_MAX_BYTES = 1.5 * 1024 * 1024;
+
+export const STORAGE_KEYS = {
+  maps: 'matmap.maps.v1',
+  lastMap: 'matmap.last',
+  theme: 'matmap.theme',
+} as const;

@@ -1,0 +1,273 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens. Light values on :root; dark values under the OS preference
+   (unless the user forced light) and under an explicit data-theme="dark". */
+:root {
+  --base: #e6e3eb;
+  --well: #dedae5;
+  --hi: #ffffff;
+  --lo: #bfb8cb;
+  --ink: #15121a;
+  --ink-2: #463f50;
+  --ink-3: #776f83;
+  --accent: #5b2391;
+  --accent-soft: #d8cbe9;
+  --edge: #8c819a;
+  --danger: #a3293b;
+  --primary-a: #6a2ba8;
+  --primary-b: #1a1020;
+  --on-primary: #ffffff;
+  --grid: rgba(91, 35, 145, 0.1);
+
+  --nm-out: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi);
+  --nm-out-sm: 4px 4px 9px var(--lo), -4px -4px 9px var(--hi);
+  --nm-out-lg: 12px 12px 28px var(--lo), -12px -12px 28px var(--hi);
+  --nm-in: inset 5px 5px 11px var(--lo), inset -5px -5px 11px var(--hi);
+  --nm-in-sm: inset 3px 3px 6px var(--lo), inset -3px -3px 6px var(--hi);
+  --primary-shadow: 5px 5px 12px var(--lo), -5px -5px 12px var(--hi);
+
+  /* Step categories (see src/config/categories.ts) */
+  --c-guard: #7b45c6;
+  --c-position: #3e6d8e;
+  --c-pass: #a0722a;
+  --c-sweep: #2b8270;
+  --c-sub: #b02f68;
+  --c-escape: #4f8238;
+  --c-takedown: #a4572a;
+  --c-transition: #827895;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --base: #1e1b23;
+    --well: #19161e;
+    --hi: #2a2631;
+    --lo: #110f15;
+    --ink: #efebf4;
+    --ink-2: #bbb3c6;
+    --ink-3: #887f94;
+    --accent: #ae82ea;
+    --accent-soft: #34293f;
+    --edge: #6f657b;
+    --danger: #e36c7d;
+    --primary-a: #7b44bf;
+    --primary-b: #1f1229;
+    --grid: rgba(174, 130, 234, 0.07);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --base: #1e1b23;
+  --well: #19161e;
+  --hi: #2a2631;
+  --lo: #110f15;
+  --ink: #efebf4;
+  --ink-2: #bbb3c6;
+  --ink-3: #887f94;
+  --accent: #ae82ea;
+  --accent-soft: #34293f;
+  --edge: #6f657b;
+  --danger: #e36c7d;
+  --primary-a: #7b44bf;
+  --primary-b: #1f1229;
+  --grid: rgba(174, 130, 234, 0.07);
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--base);
+  color: var(--ink);
+  font-family: Figtree, system-ui, sans-serif;
+  overflow: hidden;
+}
+
+@layer components {
+  .gutter {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .btn-primary {
+    background: linear-gradient(145deg, var(--primary-a), var(--primary-b));
+    color: var(--on-primary);
+    box-shadow: var(--primary-shadow);
+  }
+  .btn-primary:active {
+    filter: brightness(0.92);
+    box-shadow: var(--nm-in-sm);
+  }
+  .nm-press:active {
+    box-shadow: var(--nm-in-sm);
+  }
+  .display {
+    font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+    text-wrap: balance;
+    letter-spacing: 0.01em;
+  }
+  .label {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Canvas */
+.mm-stage {
+  touch-action: none;
+  background-color: var(--base);
+  background-image: radial-gradient(var(--grid) 1.4px, transparent 1.4px);
+}
+.mm-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.mm-edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+.mm-edges .e {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+.mm-edges .e.sel {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.mm-edges .hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+  cursor: pointer;
+}
+.mm-edges .tmp {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+.mm-edges .arrow path {
+  fill: var(--edge);
+}
+.mm-edges .arrow-sel path {
+  fill: var(--accent);
+}
+
+.mm-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 196px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mm-node.dragging {
+  cursor: grabbing;
+}
+.mm-node.sel {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.mm-node.linktarget:hover {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+.mm-handle {
+  position: absolute;
+  right: -11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  cursor: crosshair;
+}
+.mm-handle::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: filter 0.15s ease, inset 0.15s ease;
+}
+.mm-handle:hover::after {
+  inset: 5px;
+  filter: brightness(1.35) saturate(1.15);
+}
+.mm-elabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 170px;
+  padding: 8px 12px;
+  max-width: max-content;
+  text-align: center;
+  word-break: keep-all;
+  text-wrap: balance;
+  cursor: grab;
+  font-size: 12px;
+  font-weight: 500;
+}
+.mm-elabel:active {
+  cursor: grabbing;
+}
+.mm-ewaypoint {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  cursor: grab;
+}
+.mm-ewaypoint::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 999px;
+  background: var(--edge);
+  transition: filter 0.15s ease, inset 0.15s ease, background 0.15s ease;
+}
+.mm-ewaypoint:hover::after,
+.mm-ewaypoint.sel::after {
+  inset: 3px;
+  background: var(--accent);
+  filter: brightness(1.2);
+}
+.mm-ewaypoint:active {
+  cursor: grabbing;
+}
+
+.mm-slide {
+  transition: transform 0.22s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-slide {
+    transition: none;
+  }
+}

@@ -1,0 +1,127 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { SAVE_DEBOUNCE_MS } from '@/config/constants';
+import { createMap, createStep } from '@/lib/mapFactory';
+import { MemoryAdapter, renderWithProviders } from '@/test/renderWithProviders';
+import { App } from './App';
+
+const renderApp = async (adapter = new MemoryAdapter()) => {
+  const utils = renderWithProviders(<App />, { adapter });
+  await screen.findByLabelText('Map name');
+  return utils;
+};
+
+/** Click a step card (pointer events drive selection on the canvas). */
+const clickStep = (name: string) => {
+  const card = screen.getByRole('button', { name });
+  fireEvent.pointerDown(card, { pointerId: 1, clientX: 10, clientY: 10 });
+  fireEvent.pointerUp(card, { pointerId: 1, clientX: 10, clientY: 10 });
+};
+
+describe('App', () => {
+  it('opens the example map for a new user', async () => {
+    await renderApp();
+    expect(screen.getByLabelText('Map name')).toHaveValue('Closed guard chain (example)');
+    expect(screen.getByRole('button', { name: 'Armbar' })).toBeInTheDocument();
+  });
+
+  it('loads saved maps instead of the example', async () => {
+    const m = createMap('Half guard');
+    m.nodes = [createStep(0, 0, { title: 'Knee shield' })];
+    await renderApp(new MemoryAdapter([m]));
+    expect(screen.getByLabelText('Map name')).toHaveValue('Half guard');
+    expect(screen.getByRole('button', { name: 'Knee shield' })).toBeInTheDocument();
+  });
+
+  it('renames the map and saves it', async () => {
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const { adapter } = await renderApp();
+    const input = screen.getByLabelText('Map name');
+    await user.clear(input);
+    await user.type(input, 'Butterfly guard');
+    await act(async () => {
+      jest.advanceTimersByTime(SAVE_DEBOUNCE_MS + 50);
+    });
+    const saved = [...(adapter as MemoryAdapter).saved.values()];
+    expect(saved.some((m) => m.name === 'Butterfly guard')).toBe(true);
+    jest.useRealTimers();
+  });
+
+  it('adds a step and edits its notes in the panel', async () => {
+    await renderApp();
+    await userEvent.click(screen.getByRole('button', { name: 'Add step' }));
+    const panel = screen.getByRole('complementary', { name: 'Details' });
+    const title = within(panel).getByLabelText('Step name');
+    await userEvent.clear(title);
+    await userEvent.type(title, 'Kimura');
+    await userEvent.type(within(panel).getByLabelText('Notes'), 'Figure-four grip');
+    expect(screen.getByRole('button', { name: 'Kimura' })).toHaveTextContent('Notes');
+  });
+
+  it('selecting a step shows its notes and connections', async () => {
+    await renderApp();
+    clickStep('Triangle');
+    const panel = screen.getByRole('complementary', { name: 'Details' });
+    expect(within(panel).getByLabelText('Step name')).toHaveValue('Triangle');
+    expect(within(panel).getByText('Omoplata')).toBeInTheDocument();
+  });
+
+  it('connects two steps with tap-to-connect and labels the connection', async () => {
+    await renderApp();
+    clickStep('Mount');
+    await userEvent.click(screen.getByRole('button', { name: 'Connect to…' }));
+    expect(screen.getByText('Tap the step to connect to')).toBeInTheDocument();
+    clickStep('Armbar');
+    const panel = screen.getByRole('complementary', { name: 'Details' });
+    expect(within(panel).getByText('Connection')).toBeInTheDocument();
+    await userEvent.type(within(panel).getByLabelText('Connection label'), 'they push');
+    const canvas = screen.getByTestId('canvas');
+    expect(await within(canvas).findByText('they push')).toBeInTheDocument();
+  });
+
+  it('deletes a step after confirmation and undoes it', async () => {
+    await renderApp();
+    clickStep('Omoplata');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete step' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete step and its links' }));
+    expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('button', { name: 'Omoplata' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Redo' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+  });
+
+  it('clears the map after confirmation and undoes it', async () => {
+    await renderApp();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear map' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    expect(screen.queryByRole('button', { name: 'Armbar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear map' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('button', { name: 'Armbar' })).toBeInTheDocument();
+  });
+
+  it('adds a media link to a step', async () => {
+    await renderApp();
+    clickStep('Armbar');
+    await userEvent.type(screen.getByLabelText('Media link'), 'https://youtube.com/watch?v=x{Enter}');
+    expect(screen.getByRole('link', { name: /youtube\.com/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Armbar' })).toHaveTextContent('1 media');
+  });
+
+  it('creates a new empty map from the drawer', async () => {
+    await renderApp();
+    await userEvent.click(screen.getByRole('button', { name: 'Your maps' }));
+    await userEvent.click(screen.getByRole('button', { name: 'New map' }));
+    expect(screen.getByLabelText('Map name')).toHaveValue('Untitled map');
+    expect(screen.getByText('Start your chain')).toBeInTheDocument();
+  });
+
+  it('switches theme from the top bar', async () => {
+    await renderApp();
+    await userEvent.click(screen.getByRole('button', { name: /Theme: system/ }));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'light'));
+  });
+});
