@@ -60,13 +60,13 @@ export function createExampleMap(): MindMap {
   const map = createMap('Closed guard chain (example)');
   const steps: Array<[string, number, number, string, CategoryId, string]> = [
     ['cg', 0, 0, 'Closed guard', 'guard', 'Feet locked high on the back. Control one sleeve and the collar before attacking.'],
-    ['bp', 300, -10, 'Break posture', 'transition', 'Pull knees to chest and collar down. Keep their head below their hips.'],
-    ['hb', -20, 220, 'Hip bump sweep', 'sweep', 'When they posture up: sit up on the elbow, post the hand, and bump hips into their chest.'],
-    ['ss', -320, 120, 'Scissor sweep', 'sweep', 'Shin across the belt line, sleeve + collar grip. Chop the far leg.'],
-    ['ab', 560, -170, 'Armbar', 'sub', 'Angle out first: foot on the hip, head toward their knee. Pinch knees before extending.'],
-    ['tr', 600, 70, 'Triangle', 'sub', 'One arm in, one out. Cut the angle, grab the shin, then lock the figure-four.'],
-    ['om', 870, 220, 'Omoplata', 'sub', 'Backup when they posture out of the triangle. Sit up and hold the belt before finishing.'],
-    ['mt', -20, 440, 'Mount', 'position', 'Land high, low knees. Settle before chasing anything.'],
+    ['bp', 340, -220, 'Break posture', 'transition', 'Pull knees to chest and collar down. Keep their head below their hips.'],
+    ['hb', -30, 270, 'Hip bump sweep', 'sweep', 'When they posture up: sit up on the elbow, post the hand, and bump hips into their chest.'],
+    ['ss', -360, 90, 'Scissor sweep', 'sweep', 'Shin across the belt line, sleeve + collar grip. Chop the far leg.'],
+    ['ab', 700, -290, 'Armbar', 'sub', 'Angle out first: foot on the hip, head toward their knee. Pinch knees before extending.'],
+    ['tr', 700, -30, 'Triangle', 'sub', 'One arm in, one out. Cut the angle, grab the shin, then lock the figure-four.'],
+    ['om', 1020, 200, 'Omoplata', 'sub', 'Backup when they posture out of the triangle. Sit up and hold the belt before finishing.'],
+    ['mt', -30, 530, 'Mount', 'position', 'Land high, low knees. Settle before chasing anything.'],
   ];
   const ids: Record<string, string> = {};
   map.nodes = steps.map(([key, x, y, title, category, notes]) => {

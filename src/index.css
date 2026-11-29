@@ -215,7 +215,9 @@ body {
   inset: 7px;
   border-radius: 999px;
   background: var(--accent);
-  transition: filter 0.15s ease, inset 0.15s ease;
+  transition:
+    filter 0.15s ease,
+    inset 0.15s ease;
 }
 .mm-handle:hover::after {
   inset: 5px;
@@ -225,7 +227,7 @@ body {
   position: absolute;
   transform: translate(-50%, -50%);
   min-width: 170px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   max-width: max-content;
   text-align: center;
   word-break: keep-all;
@@ -251,7 +253,10 @@ body {
   inset: 5px;
   border-radius: 999px;
   background: var(--edge);
-  transition: filter 0.15s ease, inset 0.15s ease, background 0.15s ease;
+  transition:
+    filter 0.15s ease,
+    inset 0.15s ease,
+    background 0.15s ease;
 }
 .mm-ewaypoint:hover::after,
 .mm-ewaypoint.sel::after {
