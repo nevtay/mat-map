@@ -46,6 +46,7 @@ src/
     importMap.ts         parseImport(): agent authoring format or stored maps → validated MindMaps
     importLink.ts        #map= / #mapz= / ?src= import links (base64url, deflate-raw, fetch)
     autoLayout.ts        positions for imported steps without x/y
+    agentPrompt.ts       the copyable prompt shown by the top bar's "For agents" button
     filename.ts, download.ts, cssVar.ts, ids.ts, math.ts
   state/
     mapReducer.ts        pure edits to ONE map (MapAction union)
@@ -59,7 +60,7 @@ src/
   hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert, useImport
   components/
     ui/                  NeuButton, Icon, Section (primitives)
-    layout/              TopBar, ZoomControls, Modal, ExportPreview
+    layout/              TopBar, ZoomControls, Modal, ExportPreview, AgentsModal
     canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint
     drawer/              MapDrawer, MapListItem, ImportDialog
     panel/               DetailsPanel → StepEditor | ConnectionEditor, CategoryPicker, MediaSection, MediaCard, ConnectionsList

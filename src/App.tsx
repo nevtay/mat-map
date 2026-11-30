@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { MindMapCanvas } from "@/components/canvas/MindMapCanvas";
 import { ImportDialog } from "@/components/drawer/ImportDialog";
 import { MapDrawer } from "@/components/drawer/MapDrawer";
+import { AgentsModal } from "@/components/layout/AgentsModal";
 import { ClearMapModal } from "@/components/layout/ClearMapModal";
 import { ExportPreview } from "@/components/layout/ExportPreview";
 import { TopBar } from "@/components/layout/TopBar";
@@ -31,6 +32,7 @@ export function App() {
   const { addStepNear, deleteConnection } = useMapActions();
   const [exported, setExported] = useState<Blob | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [agentsOpen, setAgentsOpen] = useState(false);
   const [importing, setImporting] = useState<{ text: string; errors: string[] } | null>(null);
 
   useImportFromUrl(
@@ -114,6 +116,7 @@ export function App() {
         onAddStep={addStep}
         onExport={exportImage}
         onClearMap={() => setConfirmClear(true)}
+        onOpenAgents={() => setAgentsOpen(true)}
       />
       <ZoomControls
         zoom={viewport.vp.k}
@@ -145,6 +148,7 @@ export function App() {
           onClose={() => setExported(null)}
         />
       )}
+      {agentsOpen && <AgentsModal onClose={() => setAgentsOpen(false)} />}
       {importing && (
         <ImportDialog
           initialText={importing.text}

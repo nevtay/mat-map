@@ -21,9 +21,10 @@ interface Props {
   onAddStep: () => void;
   onExport: () => void;
   onClearMap: () => void;
+  onOpenAgents: () => void;
 }
 
-export function TopBar({ theme, resolvedTheme, onCycleTheme, onOpenDrawer, onAddStep, onExport, onClearMap }: Props) {
+export function TopBar({ theme, resolvedTheme, onCycleTheme, onOpenDrawer, onAddStep, onExport, onClearMap, onOpenAgents }: Props) {
   const { map, renameMap, endGroup, undo, canUndo, redo, canRedo, saveStatus } = useMapStore();
 
   return (
@@ -73,6 +74,12 @@ export function TopBar({ theme, resolvedTheme, onCycleTheme, onOpenDrawer, onAdd
         </NeuButton>
         <NeuButton className="h-10 w-10 shrink-0" onClick={onClearMap} disabled={!map?.nodes.length} aria-label="Clear map" title="Clear map">
           <Icon name="trash" />
+        </NeuButton>
+        <NeuButton className="h-10 shrink-0 px-3" onClick={onOpenAgents} aria-label="For agents" title="Build maps with an AI agent">
+          <span className="flex items-center gap-2">
+            <Icon name="sparkle" />
+            <span className="hidden whitespace-nowrap text-sm font-semibold lg:inline">For agents</span>
+          </span>
         </NeuButton>
         <NeuButton className="h-10 shrink-0 px-3" onClick={onExport} aria-label="Download as image" title="Download as image">
           <span className="flex items-center gap-2">

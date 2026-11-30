@@ -139,6 +139,8 @@ To add a field to the authoring format:
 2. Add it to `public/map.schema.json` and the table in `docs/agent-import.md`.
 3. Add a case to `importMap.test.ts`. That file also checks that the schema's category list matches `CATEGORIES` and that `docs/example-map.json` imports cleanly, so adding a step type means updating the schema `enum` too.
 
+The top bar's **For agents** button (`AgentsModal`) shows a self-contained prompt from `src/lib/agentPrompt.ts`, so an agent with no access to this repo can still build maps. Keep it in step with the format: `agentPrompt.test.ts` checks that its embedded example imports cleanly.
+
 Make links with `npm run import-link -- file.json [--compress] [--base <url>]`.
 
 ---
