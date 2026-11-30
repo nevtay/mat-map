@@ -1,14 +1,19 @@
 import '@testing-library/jest-dom';
 
 // jsdom lacks these browser APIs; give components harmless stand-ins.
-if (!('ResizeObserver' in window)) {
+// (TextEncoder/TextDecoder come from jest.polyfills.cjs.)
+
+// Tests marked `@jest-environment node` (e.g. compression) have no window.
+const hasDom = typeof window !== 'undefined';
+
+if (hasDom && !('ResizeObserver' in window)) {
   (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
     observe() {}
     unobserve() {}
     disconnect() {}
   };
 }
-if (!window.matchMedia) {
+if (hasDom && !window.matchMedia) {
   window.matchMedia = (query: string) =>
     ({
       matches: false,
@@ -23,6 +28,7 @@ if (!window.matchMedia) {
 }
 
 beforeEach(() => {
+  if (!hasDom) return;
   localStorage.clear();
   document.documentElement.removeAttribute('data-theme');
 });

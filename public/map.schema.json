@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nevtay.github.io/mat-map/map.schema.json",
+  "title": "Mat Map import",
+  "description": "A BJJ game plan for Mat Map. Steps are positions, sweeps, passes and submissions; connections lead from one step to the next, labelled with the partner's reaction (the trigger). Steps are referenced by your own readable keys; the app assigns ids and lays out any step without x/y.",
+  "type": "object",
+  "required": ["steps"],
+  "properties": {
+    "name": { "type": "string", "description": "Map name. Defaults to \"Imported map\"." },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["key", "title"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1, "description": "Unique within this map, e.g. \"closed-guard\". Used by connections." },
+          "title": { "type": "string", "minLength": 1, "description": "Shown on the card, e.g. \"Closed guard\"." },
+          "category": {
+            "type": "string",
+            "description": "Step type. An id or its name, case-insensitive. Defaults to position.",
+            "enum": [
+              "position", "guard", "pass", "sweep", "sub", "escape", "takedown", "transition",
+              "Position", "Guard", "Guard pass", "Sweep", "Submission", "Escape", "Takedown", "Transition"
+            ]
+          },
+          "notes": { "type": "string", "description": "Details: grips, cues, common mistakes." },
+          "links": { "type": "array", "items": { "type": "string" }, "description": "Video, image, PDF or web links to attach." },
+          "x": { "type": "number", "description": "Optional card centre. Omit to auto-layout (left to right by depth)." },
+          "y": { "type": "number", "description": "Optional card centre. Omit to auto-layout." }
+        }
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "type": "string", "description": "Key of the starting step." },
+          "to": {
+            "description": "Key of the next step, or several keys for one trigger leading to multiple options.",
+            "oneOf": [{ "type": "string" }, { "type": "array", "minItems": 1, "items": { "type": "string" } }]
+          },
+          "trigger": { "type": "string", "description": "What the partner does that sends you down this branch, e.g. \"they posture\"." }
+        }
+      }
+    }
+  }
+}

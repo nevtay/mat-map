@@ -22,7 +22,7 @@ Example: a "Leg lock" type.
 1. `src/types/index.ts`: add `'leglock'` to `CategoryId`.
 2. `src/index.css`: add `--c-leglock: #……;` to `:root`. Pick a mid-tone that reads on both `#e6e3eb` and `#1e1b23`, or redefine it in both dark blocks.
 3. `src/config/categories.ts`: add `{ id: 'leglock', name: 'Leg lock', color: 'var(--c-leglock)' }` where it should appear in the picker.
-4. Nothing else is needed. The picker, cards and PNG export read from `CATEGORIES`.
+4. `public/map.schema.json`: add the id and name to the `category` enum so agents can use it (`importMap.test.ts` fails until you do). The picker, cards, PNG export and importer read from `CATEGORIES`.
 
 **Check:** `CategoryPicker.test.tsx` counts `CATEGORIES.length` radios, so it still passes. Run the app and pick the new type.
 
@@ -125,7 +125,25 @@ Media render from `mediaSrc(m)`, which prefers `dataUrl` and then `url`, so host
 
 ---
 
-## 8. Write tests
+## 8. Import maps (agents, JSON, import links)
+
+The importer turns outside JSON into library maps. Agents write the **authoring format** (`steps` with readable `key`s, `connections` by key, optional `x`/`y`). The agent-facing guide is `docs/agent-import.md`.
+
+- `src/lib/importMap.ts`: `parseImport(text | object)` detects the shape (authoring, one stored map, or a stored-map array), validates it and returns `{ ok, maps, warnings }` or `{ ok: false, errors }`. Errors name the path (`steps[2].category: …`). A stored map always gets a fresh map id and `vp: null`, so it fits the screen and never overwrites a map.
+- `src/lib/autoLayout.ts`: places steps without coordinates in columns by depth from the start steps.
+- `src/lib/importLink.ts`: reads `#map=` (base64url JSON), `#mapz=` (base64url raw-deflate) and `?src=` (fetched URL) from the address bar. `useImportFromUrl` in `src/hooks/useImport.ts` runs it once after load, then clears the URL.
+- UI: **Your maps → Import map** opens `ImportDialog`. A failed link import opens it pre-filled, with the errors.
+
+To add a field to the authoring format:
+1. Read and validate it in `fromAuthoring` in `importMap.ts`, and push a path-prefixed error for bad values.
+2. Add it to `public/map.schema.json` and the table in `docs/agent-import.md`.
+3. Add a case to `importMap.test.ts`. That file also checks that the schema's category list matches `CATEGORIES` and that `docs/example-map.json` imports cleanly, so adding a step type means updating the schema `enum` too.
+
+Make links with `npm run import-link -- file.json [--compress] [--base <url>]`.
+
+---
+
+## 9. Write tests
 
 - **Pure logic** (`lib/`, reducers): plain Jest, no rendering.
 - **Presentational components:** `render(<X … />)` + `userEvent`, query by role and label.
@@ -135,7 +153,7 @@ Media render from `mediaSrc(m)`, which prefers `dataUrl` and then `url`, so host
 
 ---
 
-## 9. Design rules (neumorphic, purple/black)
+## 10. Design rules (neumorphic, purple/black)
 
 - Surfaces share the page colour (`bg-base`). Depth comes only from paired light/dark shadows (`shadow-nm*`). Pressed and input states use inset shadows (`shadow-nm-in*`).
 - Accent is a rich purple (`text-accent`). The single strong fill is `.btn-primary` (purple → near-black). Use it for at most one primary action per area.

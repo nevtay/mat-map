@@ -1,11 +1,13 @@
 import { useCallback, useState } from "react";
 import { MindMapCanvas } from "@/components/canvas/MindMapCanvas";
+import { ImportDialog } from "@/components/drawer/ImportDialog";
 import { MapDrawer } from "@/components/drawer/MapDrawer";
 import { ClearMapModal } from "@/components/layout/ClearMapModal";
 import { ExportPreview } from "@/components/layout/ExportPreview";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
+import { useImportFromUrl } from "@/hooks/useImport";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMapActions } from "@/hooks/useMapActions";
 import { useNodeSizes } from "@/hooks/useNodeSizes";
@@ -29,6 +31,11 @@ export function App() {
   const { addStepNear, deleteConnection } = useMapActions();
   const [exported, setExported] = useState<Blob | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [importing, setImporting] = useState<{ text: string; errors: string[] } | null>(null);
+
+  useImportFromUrl(
+    useCallback((text: string, errors: string[]) => setImporting({ text, errors }), []),
+  );
 
   const focusName = () =>
     requestAnimationFrame(() => {
@@ -115,7 +122,10 @@ export function App() {
         onFit={viewport.fit}
       />
       <DetailsPanel />
-      <MapDrawer onFocusName={focusName} />
+      <MapDrawer
+        onFocusName={focusName}
+        onImport={() => setImporting({ text: "", errors: [] })}
+      />
       {store.saveError && (
         <p
           role="alert"
@@ -133,6 +143,13 @@ export function App() {
             downloadBlob(exported, toFilename(store.map.name, "png"))
           }
           onClose={() => setExported(null)}
+        />
+      )}
+      {importing && (
+        <ImportDialog
+          initialText={importing.text}
+          initialErrors={importing.errors}
+          onClose={() => setImporting(null)}
         />
       )}
       {confirmClear && store.map && (

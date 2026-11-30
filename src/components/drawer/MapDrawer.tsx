@@ -6,8 +6,8 @@ import { useMapStore } from '@/state/MapStoreContext';
 import { useToast } from '@/state/ToastContext';
 import { MapListItem } from './MapListItem';
 
-/** Left drawer listing every map, with create / rename / duplicate / delete. */
-export function MapDrawer({ onFocusName }: { onFocusName: () => void }) {
+/** Left drawer listing every map, with create / import / rename / duplicate / delete. */
+export function MapDrawer({ onFocusName, onImport }: { onFocusName: () => void; onImport: () => void }) {
   const store = useMapStore();
   const { drawerOpen, setDrawerOpen, select } = useEditor();
   const toast = useToast();
@@ -57,6 +57,9 @@ export function MapDrawer({ onFocusName }: { onFocusName: () => void }) {
             }}
           >
             Add example: Closed guard chain
+          </NeuButton>
+          <NeuButton variant="pill" className="mt-3 w-full rounded-2xl py-2.5 text-sm font-semibold text-ink2" onClick={onImport}>
+            Import map
           </NeuButton>
         </div>
         <ul className="scroll-thin flex-1 space-y-3 overflow-y-auto px-5 pb-6 pt-2">

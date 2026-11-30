@@ -1,0 +1,26 @@
+{
+  "$schema": "https://nevtay.github.io/mat-map/map.schema.json",
+  "name": "Closed guard chain",
+  "steps": [
+    { "key": "closed-guard", "title": "Closed guard", "category": "guard", "notes": "Feet locked high on the back. Control one sleeve and the collar before attacking." },
+    { "key": "break-posture", "title": "Break posture", "category": "transition", "notes": "Pull knees to chest and collar down. Keep their head below their hips." },
+    { "key": "hip-bump", "title": "Hip bump sweep", "category": "sweep", "notes": "When they posture up: sit up on the elbow, post the hand, and bump hips into their chest." },
+    { "key": "scissor", "title": "Scissor sweep", "category": "sweep", "notes": "Shin across the belt line, sleeve + collar grip. Chop the far leg." },
+    { "key": "armbar", "title": "Armbar", "category": "submission", "notes": "Angle out first: foot on the hip, head toward their knee. Pinch knees before extending." },
+    { "key": "triangle", "title": "Triangle", "category": "submission", "notes": "One arm in, one out. Cut the angle, grab the shin, then lock the figure-four." },
+    { "key": "omoplata", "title": "Omoplata", "category": "submission", "notes": "Backup when they posture out of the triangle. Sit up and hold the belt before finishing." },
+    { "key": "mount", "title": "Mount", "category": "position", "notes": "Land high, low knees. Settle before chasing anything." }
+  ],
+  "connections": [
+    { "from": "closed-guard", "to": "break-posture", "trigger": "they posture" },
+    { "from": "closed-guard", "to": "hip-bump", "trigger": "they sit back up" },
+    { "from": "closed-guard", "to": "scissor", "trigger": "they stand" },
+    { "from": "break-posture", "to": "armbar", "trigger": "arm crosses centre" },
+    { "from": "break-posture", "to": "triangle", "trigger": "one arm inside" },
+    { "from": "armbar", "to": "triangle", "trigger": "they pull the arm out" },
+    { "from": "triangle", "to": "omoplata", "trigger": "they posture out" },
+    { "from": "hip-bump", "to": ["mount"] },
+    { "from": "scissor", "to": "mount" },
+    { "from": "hip-bump", "to": "armbar", "trigger": "they post the arm" }
+  ]
+}

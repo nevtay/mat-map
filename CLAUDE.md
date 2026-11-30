@@ -20,6 +20,7 @@ npm test               # jest
 npm run test:watch
 npm run test:coverage
 npm run typecheck
+npm run import-link -- docs/example-map.json   # print an import link for a map JSON
 ```
 
 Run `npm run typecheck && npm test` before calling a change done.
@@ -42,6 +43,9 @@ src/
     mapFactory.ts        createMap/createStep/createConnection/cloneMap/migrate/example map
     media.ts             URL parsing + classification, mime → media type
     exportPng.ts         draws the map to a <canvas> → PNG Blob (no DOM screenshot)
+    importMap.ts         parseImport(): agent authoring format or stored maps → validated MindMaps
+    importLink.ts        #map= / #mapz= / ?src= import links (base64url, deflate-raw, fetch)
+    autoLayout.ts        positions for imported steps without x/y
     filename.ts, download.ts, cssVar.ts, ids.ts, math.ts
   state/
     mapReducer.ts        pure edits to ONE map (MapAction union)
@@ -52,14 +56,17 @@ src/
   storage/
     StorageAdapter.ts    interface every backend implements
     localStorageAdapter.ts  default: one localStorage key, uploads inlined as data URLs
-  hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert
+  hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert, useImport
   components/
     ui/                  NeuButton, Icon, Section (primitives)
     layout/              TopBar, ZoomControls, Modal, ExportPreview
     canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint
-    drawer/              MapDrawer, MapListItem
+    drawer/              MapDrawer, MapListItem, ImportDialog
     panel/               DetailsPanel → StepEditor | ConnectionEditor, CategoryPicker, MediaSection, MediaCard, ConnectionsList
   test/                  setupTests.ts, renderWithProviders.tsx (MemoryAdapter), styleStub.ts
+public/map.schema.json   JSON Schema for the import format (served at /mat-map/map.schema.json)
+docs/agent-import.md     how an agent writes a map and builds an import link; example-map.json
+scripts/make-import-link.mjs   npm run import-link -- file.json [--compress] [--base url]
 ```
 
 Tests sit next to the code they cover (`*.test.ts(x)`). Import with the `@/` alias (maps to `src/`).
@@ -93,6 +100,8 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 - Schema changes: bump `SCHEMA_VERSION` and teach `migrate()` in `lib/mapFactory.ts` to upgrade old data. Add a test.
 - `exportPng.ts` reads colours from CSS variables at export time, so the PNG matches the active theme. New visual elements on cards must also be drawn there.
 - `useKeyboardShortcuts` ignores keys while an input or textarea is focused (Escape blurs it).
+- Import links put the map in the URL hash (`#map=`), which never reaches the server. The app clears it after importing so a refresh doesn't import again. Imported maps always get a new id.
+- `src/lib/importLink.test.ts` runs in Jest's Node environment (for `CompressionStream`), so `setupTests.ts` guards its DOM-only parts.
 - The local adapter keeps uploads inside localStorage, which is about 5 MB in total. A real backend should implement `upload()` against object storage and return a `url`.
 
 ## Extension points
