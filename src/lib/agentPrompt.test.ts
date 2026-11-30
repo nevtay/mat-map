@@ -1,5 +1,5 @@
 import { CATEGORIES } from '@/config/categories';
-import { AGENT_EXAMPLE, appUrlFrom, buildAgentPrompt } from './agentPrompt';
+import { AGENT_EXAMPLE, AGENT_PROMPT_PLACEHOLDER, appUrlFrom, buildAgentPrompt } from './agentPrompt';
 import { parseImport } from './importMap';
 
 const url = 'https://example.github.io/mat-map/';
@@ -24,7 +24,7 @@ describe('buildAgentPrompt', () => {
   });
 
   it('ends with a placeholder for the user', () => {
-    expect(prompt.trim().endsWith('[Describe the game plan, or paste a transcript or notes here.]')).toBe(true);
+    expect(prompt.endsWith(AGENT_PROMPT_PLACEHOLDER)).toBe(true);
   });
 });
 

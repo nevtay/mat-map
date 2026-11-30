@@ -1,14 +1,26 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NeuButton } from '@/components/ui/NeuButton';
-import { appUrlFrom, buildAgentPrompt } from '@/lib/agentPrompt';
+import { AGENT_PROMPT_PLACEHOLDER, appUrlFrom, buildAgentPrompt } from '@/lib/agentPrompt';
 import { useToast } from '@/state/ToastContext';
 import { Modal } from './Modal';
 
-/** Explains how an AI agent can build maps, with a ready-to-copy prompt pointing at this site. */
+/** Explains how an AI agent can build maps, with an editable, ready-to-copy prompt pointing at this site. */
 export function AgentsModal({ onClose }: { onClose: () => void }) {
   const toast = useToast();
-  const prompt = useMemo(() => buildAgentPrompt(appUrlFrom(window.location)), []);
+  const initial = useMemo(() => buildAgentPrompt(appUrlFrom(window.location)), []);
+  const [prompt, setPrompt] = useState(initial);
   const promptRef = useRef<HTMLTextAreaElement>(null);
+
+  /** Focus the prompt with the placeholder selected, so pasting replaces it. */
+  const selectPlaceholder = (text: string) => {
+    const el = promptRef.current;
+    const at = text.lastIndexOf(AGENT_PROMPT_PLACEHOLDER);
+    if (!el || at < 0) return;
+    el.focus();
+    el.setSelectionRange(at, at + AGENT_PROMPT_PLACEHOLDER.length);
+  };
+
+  useEffect(() => selectPlaceholder(initial), [initial]);
 
   const copy = async () => {
     try {
@@ -18,6 +30,11 @@ export function AgentsModal({ onClose }: { onClose: () => void }) {
       promptRef.current?.select();
       toast('Press Ctrl+C (⌘C) to copy');
     }
+  };
+
+  const reset = () => {
+    setPrompt(initial);
+    requestAnimationFrame(() => selectPlaceholder(initial));
   };
 
   return (
@@ -34,8 +51,8 @@ export function AgentsModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink2">
-          <li>Copy the prompt below into Claude or another AI assistant.</li>
-          <li>Replace the last line with your game plan, notes or a video transcript.</li>
+          <li>Paste your game plan, notes or a video transcript at the end of the prompt. The placeholder is already selected.</li>
+          <li>Copy the prompt into Claude or another AI assistant.</li>
           <li>
             It replies with a link. Open it and the map is added to <strong className="text-ink">Your maps</strong>. If it gives you JSON
             instead, paste it into <strong className="text-ink">Your maps → Import map</strong>.
@@ -48,18 +65,25 @@ export function AgentsModal({ onClose }: { onClose: () => void }) {
         <textarea
           id="agent-prompt"
           ref={promptRef}
-          readOnly
           rows={12}
           value={prompt}
-          onFocus={(e) => e.currentTarget.select()}
-          className="scroll-thin mt-2 min-h-0 w-full flex-1 resize-none rounded-2xl bg-transparent px-4 py-3 font-mono text-[12px] leading-relaxed text-ink2 shadow-nm-in-sm outline-none focus:shadow-nm-in"
+          spellCheck={false}
+          onChange={(e) => setPrompt(e.target.value)}
+          className="scroll-thin mt-2 min-h-0 w-full flex-1 resize-y rounded-2xl bg-transparent px-4 py-3 font-mono text-[12px] leading-relaxed text-ink2 shadow-nm-in-sm outline-none focus:shadow-nm-in"
         />
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-ink3">Works best with an assistant that can run code, so it can build the link.</p>
-          <NeuButton variant="primary" className="px-5 py-2 text-sm" onClick={() => void copy()}>
-            Copy prompt
-          </NeuButton>
+          <div className="flex gap-2">
+            {prompt !== initial && (
+              <NeuButton variant="pill" className="px-4 py-2 text-sm" onClick={reset}>
+                Reset
+              </NeuButton>
+            )}
+            <NeuButton variant="primary" className="px-5 py-2 text-sm" onClick={() => void copy()}>
+              Copy prompt
+            </NeuButton>
+          </div>
         </div>
       </div>
     </Modal>

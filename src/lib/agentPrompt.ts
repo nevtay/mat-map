@@ -17,6 +17,9 @@ export const AGENT_EXAMPLE = {
   ],
 };
 
+/** Last line of the prompt; the user replaces it with what they want mapped. */
+export const AGENT_PROMPT_PLACEHOLDER = '[Describe the game plan, or paste a transcript or notes here.]';
+
 /** The app's address without any hash or query, e.g. https://you.github.io/mat-map/ */
 export function appUrlFrom(loc: Pick<Location, 'origin' | 'pathname'>): string {
   return loc.origin + loc.pathname;
@@ -57,5 +60,5 @@ If you can't run code, don't try to encode it by hand. Give me the JSON in a cod
 
 ## 3. What I want mapped
 
-[Describe the game plan, or paste a transcript or notes here.]`;
+${AGENT_PROMPT_PLACEHOLDER}`;
 }
