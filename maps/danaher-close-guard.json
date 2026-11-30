@@ -1,0 +1,78 @@
+{
+  "$schema": "https://nevtay.github.io/mat-map/map.schema.json",
+  "name": "Danaher close guard",
+  "steps": [
+    {
+      "key": "in-closed-guard",
+      "title": "In their closed guard (on two knees)",
+      "category": "position",
+      "notes": "Starting point for every closed guard opening. Two dangers on your knees: they pull you in with their legs, and they control your arms. Worst case: your arms get dragged across the centreline. Second worst: your hands get taken above their shoulder line."
+    },
+    {
+      "key": "wedge-hips",
+      "title": "Wedge knees outside the hips",
+      "category": "transition",
+      "notes": "Bring your knees in tight just outside their hips. This shuts down the jackknifing of their hips, so pulling you in becomes much harder. The harder they pull, the more it exposes your double lapel grip."
+    },
+    {
+      "key": "double-lapel",
+      "title": "Double lapel grip, fists in armpits",
+      "category": "transition",
+      "notes": "Grip both lapels, punch both hands down into their armpits, wrists cocked back. Your arms can no longer be pulled across the centreline (they must break the grips first) or above the shoulder line. Knees + hands together make a stable, strong brace."
+    },
+    {
+      "key": "square-standup",
+      "title": "Square stand-up to vertical posture",
+      "category": "transition",
+      "notes": "The primary, most successful method in international competition. Gather everything together with one hand in the centre, stand up and get vertical posture. Spend most of your training time here. (Covered in the previous lesson.)"
+    },
+    {
+      "key": "two-step-standup",
+      "title": "Two-step stand-up",
+      "category": "transition",
+      "notes": "For the knee post, skip putting one hand in the centre. Go straight up to your feet from the double lapel grip: one, two. The hands keep you stable, so you don't need the third stabilising step that the square stand-up uses."
+    },
+    {
+      "key": "knee-to-centre",
+      "title": "Walk the knee to the centre",
+      "category": "transition",
+      "notes": "Pinch the knees together around them first. Then fit one knee in behind their buttocks, as close to the centre as possible. A shuffling step helps. The knee usually doesn't start in the centre, so keep working it in."
+    },
+    {
+      "key": "step-back-align",
+      "title": "Step the other leg back to align",
+      "category": "transition",
+      "notes": "The trick: as the second leg walks backwards, it fits the posting knee into the proper centre position. Step back one, two, three, four, five, as many steps as it takes until the knee is truly on their tailbone. It becomes very hard for them to hold on."
+    },
+    {
+      "key": "knee-post",
+      "title": "Knee post on the tailbone",
+      "category": "pass",
+      "notes": "Once the knee is on the tailbone, stop bending and post. Thrust the knee forward while the second leg points outwards. Use the pressure of the knee to win inside position and split the guard. The go-to opening whenever you can't get vertical posture."
+    },
+    {
+      "key": "guard-open",
+      "title": "Guard opens: passing position",
+      "category": "position",
+      "notes": "Keep the knee in the centre position. Your hands retract and drift back to the belt, the pants or even inside the knees, whichever you like. What matters is the knee in the centre. You're now in an excellent position to start passing."
+    },
+    {
+      "key": "taller-opponent",
+      "title": "Taller opponent: legs won't split",
+      "category": "transition",
+      "notes": "Against someone much taller, getting the knee in is easy but separating their legs is harder. Danaher covers the fix in a later section (not shown in this clip)."
+    }
+  ],
+  "connections": [
+    { "from": "in-closed-guard", "to": "wedge-hips", "trigger": "they try to pull me in" },
+    { "from": "wedge-hips", "to": "double-lapel", "trigger": "they reach for my arms" },
+    { "from": "double-lapel", "to": "square-standup", "trigger": "vertical posture is available" },
+    { "from": "double-lapel", "to": "two-step-standup", "trigger": "can't get vertical posture" },
+    { "from": "square-standup", "to": "two-step-standup", "trigger": "they stop my vertical posture" },
+    { "from": "two-step-standup", "to": "knee-to-centre", "trigger": "I'm stable on my feet" },
+    { "from": "knee-to-centre", "to": "step-back-align", "trigger": "knee is close, not yet centred" },
+    { "from": "step-back-align", "to": "knee-post", "trigger": "knee reaches the tailbone" },
+    { "from": "knee-post", "to": "guard-open", "trigger": "their ankles unlock" },
+    { "from": "knee-post", "to": "taller-opponent", "trigger": "their legs stay locked" }
+  ]
+}
