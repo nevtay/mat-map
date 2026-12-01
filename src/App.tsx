@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { MindMapCanvas } from "@/components/canvas/MindMapCanvas";
 import { MapDrawer } from "@/components/drawer/MapDrawer";
 import { ClearMapModal } from "@/components/layout/ClearMapModal";
+import { DeleteStepModal } from "@/components/layout/DeleteStepModal";
 import { ExportPreview } from "@/components/layout/ExportPreview";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
@@ -26,9 +27,10 @@ export function App() {
   const { theme, resolved, cycle } = useTheme();
   const sizes = useNodeSizes();
   const viewport = useViewport(store.map, sizes.sizeOf, store.apply);
-  const { addStepNear, deleteConnection } = useMapActions();
+  const { addStepNear, deleteStep, deleteConnection } = useMapActions();
   const [exported, setExported] = useState<Blob | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [deleteStepId, setDeleteStepId] = useState<string | null>(null);
 
   const focusName = () =>
     requestAnimationFrame(() => {
@@ -77,7 +79,7 @@ export function App() {
     deleteSelection: () => {
       const s = editor.selection;
       if (s?.type === "edge") deleteConnection(s.id);
-      else if (s?.type === "node") editor.setConfirmDelete(s.id);
+      else if (s?.type === "node") setDeleteStepId(s.id);
     },
     escape: () => {
       if (editor.linkFrom) editor.setLinkFrom(null);
@@ -95,6 +97,8 @@ export function App() {
       </div>
     );
   }
+
+  const stepToDelete = deleteStepId ? store.map?.nodes.find((n) => n.id === deleteStepId) : undefined;
 
   return (
     <div className="relative h-full w-full overflow-hidden font-body text-ink">
@@ -140,6 +144,16 @@ export function App() {
           name={store.map.name}
           onConfirm={clearMap}
           onClose={() => setConfirmClear(false)}
+        />
+      )}
+      {stepToDelete && (
+        <DeleteStepModal
+          name={stepToDelete.title}
+          onConfirm={() => {
+            deleteStep(stepToDelete.id);
+            setDeleteStepId(null);
+          }}
+          onClose={() => setDeleteStepId(null)}
         />
       )}
     </div>

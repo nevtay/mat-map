@@ -93,6 +93,22 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
   });
 
+  it('opens a Yes/No modal for a selected step on the Delete key, and No cancels', async () => {
+    await renderApp();
+    clickStep('Omoplata');
+    fireEvent.keyDown(window, { key: 'Delete' });
+    const dialog = screen.getByRole('dialog', { name: 'Delete step' });
+    expect(within(dialog).getByText('Delete this step and its links?')).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'No' }));
+    expect(screen.queryByRole('dialog', { name: 'Delete step' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Omoplata' })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Delete' });
+    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+  });
+
   it('clears the map after confirmation and undoes it', async () => {
     await renderApp();
     await userEvent.click(screen.getByRole('button', { name: 'Clear map' }));
