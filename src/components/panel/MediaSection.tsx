@@ -2,9 +2,12 @@ import { useRef, useState } from 'react';
 import { Modal } from '@/components/layout/Modal';
 import { NeuButton } from '@/components/ui/NeuButton';
 import { Section } from '@/components/ui/Section';
+import { LOCAL_MEDIA_MAX_BYTES } from '@/config/constants';
 import { mediaFromUrl, mediaSrc, parseUserUrl } from '@/lib/media';
 import type { MediaItem } from '@/types';
 import { MediaCard } from './MediaCard';
+
+const MAX_UPLOAD_MB = LOCAL_MEDIA_MAX_BYTES / (1024 * 1024);
 
 interface Props {
   media: MediaItem[];
@@ -75,6 +78,9 @@ export function MediaSection({ media, onAdd, onRemove, onUpload, onError }: Prop
           Add
         </NeuButton>
       </div>
+      <p className="mb-3 text-xs text-ink3">
+        Upload images, videos or PDFs up to {MAX_UPLOAD_MB} MB, or paste a link.
+      </p>
 
       {media.length ? (
         <ul className="grid grid-cols-2 gap-3">
