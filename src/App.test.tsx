@@ -137,7 +137,8 @@ describe('App', () => {
 
   it('switches theme from the top bar', async () => {
     await renderApp();
+    // jsdom's matchMedia stub reports no dark preference, so leaving "system" flips to the opposite side.
     await userEvent.click(screen.getByRole('button', { name: /Theme: system/ }));
-    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'light'));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'dark'));
   });
 });

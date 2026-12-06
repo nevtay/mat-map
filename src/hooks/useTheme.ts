@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { STORAGE_KEYS } from '@/config/constants';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
-export const THEME_ORDER: ThemeChoice[] = ['system', 'light', 'dark'];
 
 function readTheme(): ThemeChoice {
   try {
@@ -39,7 +38,11 @@ export function useTheme() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const cycle = useCallback(() => setTheme((t) => THEME_ORDER[(THEME_ORDER.indexOf(t) + 1) % THEME_ORDER.length]), []);
+  // A plain light/dark flip. "system" only ever matters as the initial, unset state (before the
+  // user has touched the toggle) — cycling away from it always jumps to whichever side isn't
+  // already on screen, so every click visibly changes the theme, even if the OS preference
+  // happens to match where you're flipping to/from.
+  const cycle = useCallback(() => setTheme((t) => (t === 'system' ? (systemDark ? 'light' : 'dark') : t === 'dark' ? 'light' : 'dark')), [systemDark]);
   /** What's actually on screen right now, resolving "system" against the OS preference. */
   const resolved: 'light' | 'dark' = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
   return { theme, resolved, setTheme, cycle };
