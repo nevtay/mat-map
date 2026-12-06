@@ -61,7 +61,6 @@ export function App() {
       toast("Could not draw the image in this browser.");
       return;
     }
-    downloadBlob(blob, toFilename(store.map.name, "png"));
     setExported(blob);
   };
 
