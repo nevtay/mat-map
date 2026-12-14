@@ -16,7 +16,7 @@ describe('classifyUrl', () => {
     ['https://youtu.be/x', 'video'],
     ['https://example.com/clip.MP4', 'video'],
     ['https://example.com/a.jpeg', 'image'],
-    ['https://example.com/notes.pdf', 'pdf'],
+    ['https://example.com/notes.pdf', 'link'],
     ['https://example.com/blog', 'link'],
   ])('%s is %s', (url, type) => {
     expect(classifyUrl(new URL(url))).toBe(type);
@@ -29,10 +29,10 @@ describe('media records', () => {
     expect(m).toMatchObject({ kind: 'url', type: 'video', name: 'youtube.com/watch' });
   });
 
-  it('maps file mime types', () => {
+  it('only images can be uploaded directly; video and PDF need a link', () => {
     expect(fileMediaType('image/png')).toBe('image');
-    expect(fileMediaType('video/mp4')).toBe('video');
-    expect(fileMediaType('application/pdf')).toBe('pdf');
+    expect(fileMediaType('application/pdf')).toBeNull();
+    expect(fileMediaType('video/mp4')).toBeNull();
     expect(fileMediaType('text/plain')).toBeNull();
   });
 

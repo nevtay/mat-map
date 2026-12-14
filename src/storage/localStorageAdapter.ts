@@ -1,16 +1,20 @@
-import { LOCAL_MEDIA_MAX_BYTES, STORAGE_KEYS } from '@/config/constants';
+import { LOCAL_MEDIA_HARD_REJECT_BYTES, LOCAL_MEDIA_MAX_BYTES, STORAGE_KEYS } from '@/config/constants';
+import { compressImage } from '@/lib/imageCompress';
 import { uid } from '@/lib/ids';
 import { migrate } from '@/lib/mapFactory';
 import { fileMediaType } from '@/lib/media';
 import type { MediaItem, MindMap } from '@/types';
 import type { StorageAdapter } from './StorageAdapter';
 
-function readFileAsDataUrl(file: File): Promise<string> {
+/** Longest side an uploaded image is resized to before re-encoding. */
+const MAX_IMAGE_DIMENSION = 1600;
+
+function readBlobAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
     fr.onload = () => resolve(String(fr.result));
     fr.onerror = () => reject(new Error('Could not read that file.'));
-    fr.readAsDataURL(file);
+    fr.readAsDataURL(blob);
   });
 }
 
@@ -58,10 +62,18 @@ export class LocalStorageAdapter implements StorageAdapter {
 
   async upload(file: File): Promise<MediaItem> {
     const type = fileMediaType(file.type);
-    if (!type) throw new Error('Use an image, video or PDF.');
-    if (file.size > this.maxUploadBytes) {
-      throw new Error('Files over 1.5 MB can’t be stored in this browser. Paste a link instead.');
+    if (!type) {
+      throw new Error(
+        file.type.startsWith('video/')
+          ? 'Videos can’t be uploaded directly — paste a YouTube, Vimeo or other link instead.'
+          : 'Use an image (PNG, JPG, GIF, WEBP or AVIF), or paste a link.',
+      );
     }
-    return { id: uid(), kind: 'upload', type, name: file.name, dataUrl: await readFileAsDataUrl(file) };
+    if (file.size > LOCAL_MEDIA_HARD_REJECT_BYTES) {
+      throw new Error('Files over 5 MB can’t be used here.');
+    }
+
+    const compressed = await compressImage(file, { maxDimension: MAX_IMAGE_DIMENSION, targetBytes: this.maxUploadBytes });
+    return { id: uid(), kind: 'upload', type, name: file.name, dataUrl: await readBlobAsDataUrl(compressed) };
   }
 }

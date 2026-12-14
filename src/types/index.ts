@@ -15,7 +15,7 @@ export interface Category {
   color: string;
 }
 
-export type MediaType = 'image' | 'video' | 'pdf' | 'link';
+export type MediaType = 'image' | 'video' | 'link';
 
 export interface MediaItem {
   id: string;

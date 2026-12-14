@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Modal } from '@/components/layout/Modal';
+import { Icon } from '@/components/ui/Icon';
 import { NeuButton } from '@/components/ui/NeuButton';
 import { Section } from '@/components/ui/Section';
 import { LOCAL_MEDIA_MAX_BYTES } from '@/config/constants';
@@ -37,15 +38,16 @@ export function MediaSection({ media, onAdd, onRemove, onUpload, onError }: Prop
     <Section
       title="Media"
       action={
-        <NeuButton variant="pill-accent" className="px-3 py-1 text-xs" onClick={() => fileInput.current?.click()}>
-          Upload
+        <NeuButton variant="pill-accent" className="flex items-center gap-1 px-3 py-1 text-xs" onClick={() => fileInput.current?.click()}>
+          <Icon name="plus" size={12} strokeWidth={2.4} />
+          Add media
         </NeuButton>
       }
     >
       <input
         ref={fileInput}
         type="file"
-        accept="image/*,video/*,application/pdf"
+        accept="image/*"
         multiple
         hidden
         data-testid="file-input"
@@ -79,7 +81,7 @@ export function MediaSection({ media, onAdd, onRemove, onUpload, onError }: Prop
         </NeuButton>
       </div>
       <p className="mb-3 text-xs text-ink3">
-        Upload images, videos or PDFs up to {MAX_UPLOAD_MB} MB, or paste a link.
+        Upload images up to {MAX_UPLOAD_MB} MB (compressed to fit). Paste a link for video, PDFs or other files.
       </p>
 
       {media.length ? (

@@ -9,7 +9,6 @@ export function classifyUrl(u: URL): MediaType {
   const path = u.pathname.toLowerCase();
   if (VIDEO_HOSTS.test(host) || /\.(mp4|mov|webm)$/.test(path)) return 'video';
   if (/\.(png|jpe?g|gif|webp|avif)$/.test(path)) return 'image';
-  if (/\.pdf$/.test(path)) return 'pdf';
   return 'link';
 }
 
@@ -31,11 +30,9 @@ export function mediaFromUrl(u: URL): MediaItem {
   return { id: uid(), kind: 'url', type: classifyUrl(u), url: u.href, name };
 }
 
-export function fileMediaType(mime: string): MediaType | null {
-  if (mime.startsWith('image/')) return 'image';
-  if (mime.startsWith('video/')) return 'video';
-  if (mime === 'application/pdf') return 'pdf';
-  return null;
+/** What kind of file can be uploaded directly. Video and PDF aren't supported as direct uploads — paste a link instead. */
+export function fileMediaType(mime: string): 'image' | null {
+  return mime.startsWith('image/') ? 'image' : null;
 }
 
 export function mediaSrc(m: MediaItem): string {
@@ -54,6 +51,5 @@ export function hostOf(url?: string): string {
 export const MEDIA_TYPE_LABEL: Record<MediaType, string> = {
   video: 'Video link',
   image: 'Image link',
-  pdf: 'PDF',
   link: 'Link',
 };
