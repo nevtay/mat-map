@@ -32,7 +32,7 @@ describe('LocalStorageAdapter', () => {
     const ok = await store.upload(new File(['original bytes'], 'grip.png', { type: 'image/png' }));
     expect(ok).toMatchObject({ kind: 'upload', type: 'image', name: 'grip.png' });
     expect(ok.dataUrl).toMatch(/^data:image\/jpeg;base64,/);
-    expect(mockCompressImage).toHaveBeenCalledWith(expect.any(File), { maxDimension: 1600, targetBytes: expect.any(Number) });
+    expect(mockCompressImage).toHaveBeenCalledWith(expect.any(File), { maxDimension: 1280, targetBytes: expect.any(Number) });
   });
 
   it('rejects an image that still cannot fit under the cap after compression', async () => {

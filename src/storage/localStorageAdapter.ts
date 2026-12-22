@@ -7,7 +7,7 @@ import type { MediaItem, MindMap } from '@/types';
 import type { StorageAdapter } from './StorageAdapter';
 
 /** Longest side an uploaded image is resized to before re-encoding. */
-const MAX_IMAGE_DIMENSION = 1600;
+const MAX_IMAGE_DIMENSION = 1280;
 
 function readBlobAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
