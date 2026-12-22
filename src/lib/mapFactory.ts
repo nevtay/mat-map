@@ -49,7 +49,14 @@ export function migrate(raw: unknown): MindMap | null {
     name: m.name ?? 'Untitled map',
     createdAt: m.createdAt ?? Date.now(),
     updatedAt: m.updatedAt ?? Date.now(),
-    nodes: (m.nodes ?? []).map((n) => ({ ...n, notes: n.notes ?? '', media: n.media ?? [] })),
+    // v3 removed PDF as a media type; legacy PDF items become plain links so their cards still render.
+    nodes: (m.nodes ?? []).map((n) => ({
+      ...n,
+      notes: n.notes ?? '',
+      media: (n.media ?? []).map((item) =>
+        (item.type as string) === 'pdf' ? { ...item, type: 'link' as const } : item,
+      ),
+    })),
     edges: (m.edges ?? []).map((e) => ({ ...e, to: Array.isArray(e.to) ? e.to : [e.to as unknown as string] })),
     vp: m.vp ?? null,
   };

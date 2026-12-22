@@ -91,7 +91,7 @@ export function MediaSection({ media, onAdd, onRemove, onUpload, onError }: Prop
           ))}
         </ul>
       ) : (
-        <p className="rounded-2xl px-4 py-3 text-sm text-ink3 shadow-nm-in-sm">No media yet. Upload a clip from class or paste an instructional link.</p>
+        <p className="rounded-2xl px-4 py-3 text-sm text-ink3 shadow-nm-in-sm">No media yet. Add an image or paste a link.</p>
       )}
 
       {viewing && (

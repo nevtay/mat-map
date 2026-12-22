@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 2.5;
 export const GRID_SIZE = 24;

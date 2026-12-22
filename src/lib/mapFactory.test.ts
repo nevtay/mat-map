@@ -42,4 +42,29 @@ describe('mapFactory', () => {
     const m = migrate({ id: 'm1', nodes: [], edges: [{ id: 'e1', from: 'a', to: 'b', label: '' }] });
     expect(m?.edges[0]).toMatchObject({ to: ['b'] });
   });
+
+  it('turns legacy PDF media into links and stamps the current schema version', () => {
+    const m = migrate({
+      id: 'm1',
+      v: 2,
+      nodes: [
+        {
+          id: 'n1',
+          x: 0,
+          y: 0,
+          title: 'A',
+          category: 'guard',
+          media: [
+            { id: 'p1', kind: 'url', type: 'pdf', name: 'notes.pdf', url: 'https://example.com/notes.pdf' },
+            { id: 'i1', kind: 'url', type: 'image', name: 'grip.jpg', url: 'https://example.com/grip.jpg' },
+          ],
+        },
+      ],
+    });
+    expect(m?.v).toBe(SCHEMA_VERSION);
+    expect(m?.nodes[0].media).toEqual([
+      expect.objectContaining({ id: 'p1', type: 'link', url: 'https://example.com/notes.pdf' }),
+      expect.objectContaining({ id: 'i1', type: 'image' }),
+    ]);
+  });
 });
