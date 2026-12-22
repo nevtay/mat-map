@@ -2,16 +2,18 @@ import { useEffect, useMemo } from "react";
 import { NeuButton } from "@/components/ui/NeuButton";
 import { Modal } from "./Modal";
 
-/** Shown after export: the image, plus a download button for browsers that block automatic saves. */
+/** Shown after export: the image, plus download buttons for the PNG and the map's JSON file. */
 export function ExportPreview({
   blob,
   name,
   onDownload,
+  onDownloadJson,
   onClose,
 }: {
   blob: Blob;
   name: string;
   onDownload: () => void;
+  onDownloadJson: () => void;
   onClose: () => void;
 }) {
   const url = useMemo(() => URL.createObjectURL(blob), [blob]);
@@ -26,13 +28,20 @@ export function ExportPreview({
               {name}
             </h2>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <NeuButton
               variant="primary"
               className="px-4 py-2 text-sm"
               onClick={onDownload}
             >
               Download PNG
+            </NeuButton>
+            <NeuButton
+              variant="pill"
+              className="px-4 py-2 text-sm"
+              onClick={onDownloadJson}
+            >
+              Download JSON
             </NeuButton>
             <NeuButton
               className="h-9 w-9 rounded-xl"

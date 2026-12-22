@@ -77,7 +77,7 @@ export function TopBar({ theme, resolvedTheme, onCycleTheme, onOpenDrawer, onAdd
         <NeuButton className="h-9 shrink-0 px-2.5 sm:h-10 sm:px-3" onClick={onExport} aria-label="Download as image" title="Download as image">
           <span className="flex items-center gap-2">
             <Icon name="download" />
-            <span className="hidden text-sm font-semibold lg:inline">PNG</span>
+            <span className="hidden text-sm font-semibold lg:inline">Download</span>
           </span>
         </NeuButton>
         <NeuButton

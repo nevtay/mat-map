@@ -13,6 +13,7 @@ import { useNodeSizes } from "@/hooks/useNodeSizes";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewport } from "@/hooks/useViewport";
 import { downloadBlob } from "@/lib/download";
+import { mapToJsonBlob } from "@/lib/exportJson";
 import { renderMapToPng } from "@/lib/exportPng";
 import { toFilename } from "@/lib/filename";
 import { screenToWorld } from "@/lib/viewport";
@@ -134,6 +135,13 @@ export function App() {
           onDownload={() =>
             store.map &&
             downloadBlob(exported, toFilename(store.map.name, "png"))
+          }
+          onDownloadJson={() =>
+            store.map &&
+            downloadBlob(
+              mapToJsonBlob(store.map),
+              toFilename(store.map.name, "json"),
+            )
           }
           onClose={() => setExported(null)}
         />
