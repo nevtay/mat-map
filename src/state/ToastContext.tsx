@@ -20,7 +20,7 @@ export function ToastProvider({ children, duration = 3200 }: { children: ReactNo
       {message && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 z-[80] -translate-x-1/2 rounded-full bg-base px-4 py-2 text-sm shadow-nm"
+          className="pointer-events-none absolute left-1/2 z-[80] -translate-x-1/2 rounded-full border-2 border-accent bg-base px-4 py-2 text-sm shadow-nm"
           style={{ bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}
         >
           {message}
