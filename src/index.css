@@ -135,6 +135,7 @@ body {
 /* Canvas */
 .mm-stage {
   touch-action: none;
+  -webkit-touch-callout: none;
   background-color: var(--base);
   background-image: radial-gradient(var(--grid) 1.4px, transparent 1.4px);
 }
