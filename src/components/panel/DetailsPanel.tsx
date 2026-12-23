@@ -24,14 +24,14 @@ export function DetailsPanel() {
       ref={asideRef}
       aria-label="Details"
       aria-hidden={!open}
-      className={`mm-slide absolute inset-x-0 bottom-0 z-40 flex max-h-[72%] flex-col rounded-t-[28px] bg-base shadow-nm-lg md:inset-x-auto md:bottom-4 md:right-4 md:top-[92px] md:max-h-none md:w-[380px] md:rounded-[28px] ${
+      className={`mm-slide absolute inset-x-0 bottom-0 z-40 flex max-h-[58%] flex-col rounded-t-[24px] md:rounded-t-[28px] bg-base shadow-nm-lg md:inset-x-auto md:bottom-4 md:right-4 md:top-[92px] md:max-h-none md:w-[380px] md:rounded-[28px] ${
         open
           ? "translate-x-0 translate-y-0"
           : "translate-y-[110%] md:translate-x-[115%] md:translate-y-0"
       }`}
     >
       <div
-        className="scroll-thin flex-1 overflow-y-auto px-5 pt-5"
+        className="scroll-thin flex-1 overflow-y-auto px-4 pt-3 md:px-5 md:pt-5"
         style={{
           paddingBottom: "calc(24px + env(safe-area-inset-bottom, 0px))",
         }}

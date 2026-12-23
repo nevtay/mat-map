@@ -71,7 +71,7 @@ export function StepEditor({ map, step }: { map: MindMap; step: Step }) {
         onChange={(e) => update({ title: e.target.value }, 'title')}
         onBlur={endGroup}
         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
-        className="display mt-1 w-full resize-none rounded-2xl bg-transparent px-3 py-2 text-[32px] font-extrabold uppercase leading-none shadow-nm-in-sm outline-none focus:shadow-nm-in"
+        className="display mt-1 w-full resize-none rounded-2xl bg-transparent px-3 py-2.5 text-xl font-extrabold uppercase leading-6 shadow-nm-in-sm outline-none focus:shadow-nm-in md:py-2 md:text-[32px] md:leading-none"
       />
 
       <Section title="Type">
@@ -84,12 +84,12 @@ export function StepEditor({ map, step }: { map: MindMap; step: Step }) {
         </label>
         <textarea
           id="step-notes"
-          rows={6}
+          rows={5}
           value={step.notes}
           placeholder="Grips, details, common mistakes, what your coach said…"
           onChange={(e) => update({ notes: e.target.value }, 'notes')}
           onBlur={endGroup}
-          className="w-full resize-y rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-relaxed shadow-nm-in-sm outline-none placeholder:text-ink3 focus:shadow-nm-in"
+          className="w-full resize-y rounded-2xl bg-transparent px-4 py-3 text-[15px] md:min-h-[10.6rem] leading-relaxed shadow-nm-in-sm outline-none placeholder:text-ink3 focus:shadow-nm-in"
         />
       </Section>
 
