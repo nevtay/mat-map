@@ -135,6 +135,32 @@ describe('App', () => {
     expect(screen.getByText('Start your chain')).toBeInTheDocument();
   });
 
+  it('imports a plan file as a new map', async () => {
+    await renderApp();
+    const src = createMap('Half guard');
+    src.nodes = [createStep(0, 0, { title: 'Knee shield' })];
+    const file = new File([JSON.stringify(src)], 'half-guard.json', { type: 'application/json' });
+    await userEvent.click(screen.getByRole('button', { name: 'Your maps' }));
+    await userEvent.upload(screen.getByLabelText('Plan file'), file);
+    await waitFor(() => expect(screen.getByLabelText('Map name')).toHaveValue('Half guard'));
+    expect(screen.getByRole('button', { name: 'Knee shield' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Imported "Half guard"');
+  });
+
+  it('shows advice when an import fails, and leaves the open map alone', async () => {
+    await renderApp();
+    const user = userEvent.setup({ applyAccept: false });
+    const bad = JSON.parse(JSON.stringify(createMap('Bad')));
+    bad.nodes = [{ id: 'n1', x: 0, y: 0, title: 'Pic', category: 'guard', notes: '', media: [{ id: 'm', kind: 'url', type: 'link', name: 'x', url: 'javascript:alert(1)' }] }];
+    await user.click(screen.getByRole('button', { name: 'Your maps' }));
+    await user.upload(screen.getByLabelText('Plan file'), new File([JSON.stringify(bad)], 'bad.json', { type: 'application/json' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/Step "Pic" has a link.*replace it with a regular link/);
+    expect(screen.getByLabelText('Map name')).toHaveValue('Closed guard chain (example)');
+
+    await user.upload(screen.getByLabelText('Plan file'), new File(['hi'], 'notes.txt', { type: 'text/plain' }));
+    expect(await screen.findByText(/Only JSON files can be imported/)).toBeInTheDocument();
+  });
+
   it('switches theme from the top bar', async () => {
     await renderApp();
     // jsdom's matchMedia stub reports no dark preference, so leaving "system" flips to the opposite side.

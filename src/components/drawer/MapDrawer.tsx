@@ -1,4 +1,7 @@
+import { useRef } from 'react';
+import { LONG_TOAST_MS } from '@/config/constants';
 import { useInert } from '@/hooks/useInert';
+import { ImportError, importPlanFile } from '@/lib/importPlan';
 import { NeuButton } from '@/components/ui/NeuButton';
 import { Icon } from '@/components/ui/Icon';
 import { useEditor } from '@/state/EditorContext';
@@ -14,6 +17,19 @@ export function MapDrawer({ onFocusName }: { onFocusName: () => void }) {
   const maps = [...store.maps].sort((a, b) => b.updatedAt - a.updatedAt);
   const close = () => setDrawerOpen(false);
   const asideRef = useInert<HTMLElement>(!drawerOpen);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const importFile = async (file: File) => {
+    try {
+      const imported = await importPlanFile(file);
+      store.importMap(imported);
+      select(null);
+      close();
+      toast(`Imported "${imported.name}"`);
+    } catch (e) {
+      toast(e instanceof ImportError ? e.message : 'Could not import that file. Export the plan again with Download JSON and try again.', { duration: LONG_TOAST_MS });
+    }
+  };
 
   return (
     <>
@@ -58,6 +74,21 @@ export function MapDrawer({ onFocusName }: { onFocusName: () => void }) {
           >
             Add example: Closed guard chain
           </NeuButton>
+          <NeuButton variant="pill" className="mt-3 w-full rounded-2xl py-2.5 text-sm font-semibold text-ink2" onClick={() => fileRef.current?.click()}>
+            Import plan
+          </NeuButton>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            aria-label="Plan file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void importFile(file);
+            }}
+          />
         </div>
         <ul className="scroll-thin flex-1 space-y-3 overflow-y-auto px-5 pb-6 pt-2">
           {maps.map((m) => (

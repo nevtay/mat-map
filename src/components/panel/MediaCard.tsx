@@ -1,4 +1,4 @@
-import { hostOf, MEDIA_TYPE_LABEL, mediaSrc } from '@/lib/media';
+import { hostOf, MEDIA_TYPE_LABEL, mediaSrc, safeHref } from '@/lib/media';
 import type { MediaItem } from '@/types';
 
 export function MediaCard({ media, onRemove, onView }: { media: MediaItem; onRemove: () => void; onView: () => void }) {
@@ -14,7 +14,7 @@ export function MediaCard({ media, onRemove, onView }: { media: MediaItem; onRem
     body = <video src={src} controls preload="metadata" className="aspect-[4/3] w-full rounded-xl bg-black object-cover" />;
   } else {
     body = (
-      <a href={src} target="_blank" rel="noopener noreferrer" className="flex aspect-[4/3] w-full flex-col justify-between rounded-xl p-3 shadow-nm-in-sm">
+      <a href={safeHref(src)} target="_blank" rel="noopener noreferrer" className="flex aspect-[4/3] w-full flex-col justify-between rounded-xl p-3 shadow-nm-in-sm">
         <span className="label" style={{ fontSize: 9.5 }}>
           {MEDIA_TYPE_LABEL[media.type]}
         </span>

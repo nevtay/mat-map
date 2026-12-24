@@ -11,7 +11,7 @@ describe('MapListItem', () => {
     expect(onDelete).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Keep' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete Leg locks' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete for good' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 

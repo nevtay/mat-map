@@ -35,6 +35,16 @@ export function fileMediaType(mime: string): 'image' | null {
   return mime.startsWith('image/') ? 'image' : null;
 }
 
+/** The link target if it is a plain web address; anything else (javascript:, data:, garbage) gets no href. */
+export function safeHref(src: string): string | undefined {
+  try {
+    const { protocol } = new URL(src);
+    return protocol === 'https:' || protocol === 'http:' ? src : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function mediaSrc(m: MediaItem): string {
   return m.dataUrl ?? m.url ?? '';
 }

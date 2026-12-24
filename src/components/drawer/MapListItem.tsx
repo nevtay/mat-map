@@ -30,7 +30,7 @@ export function MapListItem({ map, current, onOpen, onRename, onDuplicate, onDel
         {confirming ? (
           <>
             <NeuButton variant="pill-danger" className="px-3 py-1 text-xs" onClick={onDelete}>
-              Delete for good
+              Delete permanently
             </NeuButton>
             <NeuButton variant="pill" className="px-3 py-1 text-xs" onClick={() => setConfirming(false)}>
               Keep

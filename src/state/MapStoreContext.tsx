@@ -24,6 +24,7 @@ export interface MapStore {
   redo: () => void;
   createMap: (name?: string) => MindMap;
   addExample: () => void;
+  importMap: (map: MindMap) => void;
   openMap: (id: string) => void;
   renameMap: (id: string, name: string) => void;
   duplicateMap: (id: string) => void;
@@ -139,6 +140,7 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
         return m;
       },
       addExample: () => dispatch({ type: 'add', map: createExampleMap() }),
+      importMap: (map) => dispatch({ type: 'add', map }),
       openMap: (id) => dispatch({ type: 'open', id }),
       renameMap: (id, name) =>
         id === state.currentId
