@@ -1,6 +1,6 @@
 ---
 name: mat-map-development
-description: Recipes for extending the Mat Map BJJ mind-map app (React + TypeScript + Vite + Tailwind). Use when adding step types, map edits, panel sections, storage backends, shortcuts, export features or tests to this codebase.
+description: Recipes for extending the Mat Map BJJ mind-map app (React + TypeScript + Vite + Tailwind). Use when adding step types, map edits, panel sections, storage backends, shortcuts, export or import features, new data fields or tests to this codebase.
 ---
 
 # Mat Map: development skills
@@ -99,6 +99,8 @@ Undo restores the original curve in one step.
 
 Media render from `mediaSrc(m)`, which prefers `dataUrl` and then `url`, so hosted uploads work without UI changes.
 
+Importing plans (recipe 10) only accepts uploaded media as inline JPEG data URLs. If your backend returns hosted uploads (`url` instead of `dataUrl`), extend `parseMedia` in `src/lib/importPlan.ts` to accept them, with a test.
+
 ---
 
 ## 6. Add a keyboard shortcut
@@ -141,3 +143,15 @@ Media render from `mediaSrc(m)`, which prefers `dataUrl` and then `url`, so host
 - Accent is a rich purple (`text-accent`). The single strong fill is `.btn-primary` (purple → near-black). Use it for at most one primary action per area.
 - Headings are uppercase `.display`, labels are mono `.label`, and body text is Figtree. Keep these roles distinct.
 - Every colour must be a token defined for light, dark-by-OS and `data-theme="dark"`.
+
+---
+
+## 10. Add a field to steps, connections or media (keep import/export working)
+
+Plans leave the app as JSON (`lib/exportJson.ts`) and come back through `lib/importPlan.ts`, which treats the file as untrusted and copies only the fields it knows. A new field is **silently dropped on import** until the importer learns about it.
+
+1. `src/types/index.ts`: add the field. Bump `SCHEMA_VERSION` if old data needs it, and teach `migrate()` (`lib/mapFactory.ts`) to fill it in.
+2. `src/lib/importPlan.ts`: validate the field (type, length or range, allowed values) in `parseSteps`, `parseConnections` or `parseMedia`, and copy it into the rebuilt object. Reject bad values with `new ImportError(...)`. Write the message for the user and end it with what to try (see `HINT_EXPORT`, `HINT_MEDIA`).
+3. `src/lib/importPlan.test.ts`: cover a good value and a hostile one, and check a rebuilt map keeps the field.
+4. Anything that becomes a link or an `src` must pass `safeHref` (http/https only). Never render imported text as HTML.
+5. Failure toasts with advice use `toast(message, { duration: LONG_TOAST_MS })` so people have time to read them.

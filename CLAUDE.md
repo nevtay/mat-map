@@ -1,6 +1,6 @@
 # Mat Map
 
-A mind-map app for Brazilian jiu-jitsu. Users chain positions, sweeps, passes and submissions as **steps**, link them with **connections** (labelled with the partner's reaction that triggers the branch), and attach notes and media to each step. Maps are renamable, exportable as PNG, and themed light/dark in a neumorphic style.
+A mind-map app for Brazilian jiu-jitsu. Users chain positions, sweeps, passes and submissions as **steps**, link them with **connections** (labelled with the partner's reaction that triggers the branch), and attach notes and media to each step. Maps are renamable, exportable as PNG or JSON, importable from JSON, and themed light/dark in a neumorphic style.
 
 ## Stack
 
@@ -40,24 +40,27 @@ src/
     geometry.ts          card border points, bezier connections, bounds
     viewport.ts          zoom-around-point, screen↔world, fit-to-screen
     mapFactory.ts        createMap/createStep/createConnection/cloneMap/migrate/example map
-    media.ts             URL parsing + classification, mime → media type
+    media.ts             URL parsing + classification, mime → media type, safeHref (http/https only)
+    imageCompress.ts     resize + JPEG re-encode (binary search on quality) to fit the upload cap
     exportPng.ts         draws the map to a <canvas> → PNG Blob (no DOM screenshot)
+    exportJson.ts        map → JSON Blob (the file Import plan reads back)
+    importPlan.ts        validates an untrusted plan file and rebuilds it as a new map; ImportError messages carry advice
     filename.ts, download.ts, cssVar.ts, ids.ts, math.ts
   state/
     mapReducer.ts        pure edits to ONE map (MapAction union)
     libraryReducer.ts    all maps + current id + undo/redo history
     MapStoreContext.tsx  useMapStore(): reducer + load/save through the StorageAdapter
     EditorContext.tsx    useEditor(): selection, tap-to-connect, drawer, delete-confirm (not saved)
-    ToastContext.tsx     useToast()
+    ToastContext.tsx     useToast(): toast(message, { duration? })
   storage/
     StorageAdapter.ts    interface every backend implements
     localStorageAdapter.ts  default: one localStorage key, uploads inlined as data URLs
   hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert
   components/
     ui/                  NeuButton, Icon, Section (primitives)
-    layout/              TopBar, ZoomControls, Modal, ExportPreview
+    layout/              TopBar, ZoomControls, Modal, ExportPreview, DeleteStepModal
     canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint
-    drawer/              MapDrawer, MapListItem
+    drawer/              MapDrawer (incl. Import plan), MapListItem
     panel/               DetailsPanel → StepEditor | ConnectionEditor, CategoryPicker, MediaSection, MediaCard, ConnectionsList
   test/                  setupTests.ts, renderWithProviders.tsx (MemoryAdapter), styleStub.ts
 ```
@@ -91,10 +94,13 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 ## Gotchas
 
 - Schema changes: bump `SCHEMA_VERSION` and teach `migrate()` in `lib/mapFactory.ts` to upgrade old data. Add a test.
+- `lib/importPlan.ts` copies only the fields it knows. A new field on `Step`, `Connection` or `MediaItem` is silently dropped on import until you add it there (with validation) and to its tests.
+- Imported files are untrusted: only http(s) links and uploaded-JPEG data URLs pass, and `MediaCard` only sets `href` for http(s). Don't render imported strings as HTML or as a URL without checking the protocol.
+- Failure toasts that carry advice use `toast(msg, { duration: LONG_TOAST_MS })`. Import errors already say what to try next (delete media, use links).
 - `exportPng.ts` reads colours from CSS variables at export time, so the PNG matches the active theme. New visual elements on cards must also be drawn there.
 - `useKeyboardShortcuts` ignores keys while an input or textarea is focused (Escape blurs it).
-- The local adapter keeps uploads inside localStorage, which is about 5 MB in total. A real backend should implement `upload()` against object storage and return a `url`.
+- The local adapter keeps uploads inside localStorage, which is about 5 MB in total. Uploads are images only: files over 5 MB are rejected, the rest are resized to 1280px and re-encoded as JPEG to fit 1.5 MB. Video and PDF are links, not uploads. A real backend should implement `upload()` against object storage and return a `url` (and teach `importPlan.ts` to accept those hosted items).
 
 ## Extension points
 
-See `Skills.md` for step-by-step recipes: adding a step type, a storage backend, a map action, a panel section, or a keyboard shortcut.
+See `Skills.md` for step-by-step recipes: adding a step type, a storage backend, a map action, a panel section, a keyboard shortcut, or a new data field (which must also be taught to the importer).

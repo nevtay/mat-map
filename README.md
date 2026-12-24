@@ -6,13 +6,14 @@ Mind maps for your Brazilian jiu-jitsu game. Chain positions into sweeps, passes
 
 ## Features
 
-- Steps with a type, notes and media (upload, or paste a YouTube/web link)
+- Steps with a type, notes and media (upload an image, or paste a YouTube/web link). Uploaded images are resized and compressed automatically
 - Free-form connections: drag from a step's purple dot, or use **Connect to…**. Label each connection with the partner's reaction
 - One connection can fan out to several next steps, and its curve can be dragged to bend around other cards
 - Multiple maps: rename, duplicate, delete, plus a starter example
 - Pan, zoom, pinch and fit-to-screen; undo/redo
 - Clear a map back to empty, with one-step undo
-- Download a map as a PNG in the current theme
+- Download a map as a PNG in the current theme, or as a JSON file
+- Import a plan from a JSON file (opens as a new map). Files are checked first, and errors say what to fix
 - Light, dark or system theme; neumorphic design
 
 ## Getting started
@@ -43,6 +44,8 @@ npm run dev
 ## Storage
 
 Maps are saved in the browser's localStorage by default. To use a backend, implement `StorageAdapter` (`src/storage/StorageAdapter.ts`) and pass it to `<AppProviders adapter={...}>`. See `Skills.md` § 5.
+
+Imported plans are limited to 5 MB, 500 steps and 20 media items per step. Inline images must be ones Mat Map saved itself (JPEG); anything else should be a link.
 
 ## Deploying
 
