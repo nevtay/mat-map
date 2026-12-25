@@ -164,6 +164,33 @@ describe('App', () => {
     expect(window.getSelection()!.rangeCount).toBe(1);
   });
 
+  it('adds a step on a double-click of the empty mat, but not on a step or connection', async () => {
+    await renderApp();
+    const canvas = screen.getByTestId('canvas');
+    const steps = () => canvas.querySelectorAll('[data-node]').length;
+    const before = steps();
+    const press = (el: Element) => {
+      fireEvent.pointerDown(el, { pointerId: 1, clientX: 40, clientY: 40 });
+      fireEvent.pointerUp(el, { pointerId: 1, clientX: 40, clientY: 40 });
+    };
+
+    // Browsers deliver the dblclick to the capturing canvas, not to the step that was pressed.
+    const card = screen.getByRole('button', { name: 'Armbar' });
+    press(card);
+    fireEvent.doubleClick(canvas, { clientX: 40, clientY: 40 });
+    fireEvent.doubleClick(card);
+    expect(steps()).toBe(before);
+
+    const edge = canvas.querySelector('[data-edge]')!;
+    press(edge);
+    fireEvent.doubleClick(canvas, { clientX: 40, clientY: 40 });
+    expect(steps()).toBe(before);
+
+    press(canvas);
+    fireEvent.doubleClick(canvas, { clientX: 40, clientY: 40 });
+    expect(steps()).toBe(before + 1);
+  });
+
   it('cancels native drags starting inside the canvas', async () => {
     await renderApp();
     expect(fireEvent.dragStart(screen.getByTestId('canvas'))).toBe(false);

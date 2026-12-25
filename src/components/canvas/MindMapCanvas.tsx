@@ -46,6 +46,9 @@ type Gesture =
   | { type: "link"; sx: number; sy: number; moved: boolean; from: string }
   | { type: "pinch"; d0: number; vp0: Viewport; cx: number; cy: number };
 
+/** Anything on the canvas that a double-click must not turn into a new step. */
+const ITEM_SELECTOR = "[data-node], [data-handle], [data-edge], [data-elabel], [data-overlay]";
+
 interface Props {
   viewport: ViewportApi;
   sizes: NodeSizes;
@@ -82,8 +85,12 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
     else delete el.dataset.gesture;
   };
 
+  // Pointer capture makes the browser fire dblclick on the stage itself, so e.target can't tell us what was hit.
+  const pressedOnItem = useRef(false);
+
   const onPointerDown = (e: React.PointerEvent) => {
     const target = e.target as HTMLElement;
+    pressedOnItem.current = !!target.closest(ITEM_SELECTOR);
     if (target.closest("[data-overlay]")) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -256,12 +263,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
-    if (
-      (e.target as HTMLElement).closest(
-        "[data-node], [data-edge], [data-elabel], [data-overlay]",
-      )
-    )
-      return;
+    if (pressedOnItem.current || (e.target as HTMLElement).closest(ITEM_SELECTOR)) return;
     const p = toWorld(e.clientX, e.clientY);
     addStepAt(p.x, p.y);
   };
