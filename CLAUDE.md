@@ -58,7 +58,7 @@ src/
   hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert
   components/
     ui/                  NeuButton, Icon, Section (primitives)
-    layout/              TopBar, ZoomControls, Modal, ExportPreview, DeleteStepModal
+    layout/              TopBar, ZoomControls, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
     canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint
     drawer/              MapDrawer (incl. Import plan), MapListItem
     panel/               DetailsPanel → StepEditor | ConnectionEditor, CategoryPicker, MediaSection, MediaCard, ConnectionsList
@@ -97,6 +97,9 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 - `lib/importPlan.ts` copies only the fields it knows. A new field on `Step`, `Connection` or `MediaItem` is silently dropped on import until you add it there (with validation) and to its tests.
 - Imported files are untrusted: only http(s) links and uploaded-JPEG data URLs pass, and `MediaCard` only sets `href` for http(s). Don't render imported strings as HTML or as a URL without checking the protocol.
 - Failure toasts that carry advice use `toast(msg, { duration: LONG_TOAST_MS })`. Import errors already say what to try next (delete media, use links).
+- `MindMapCanvas` sets `data-gesture` on the stage while a pointer is down, and CSS (`.mm-stage[data-gesture]`) turns text selection off only then. Don't add permanent `user-select: none` to new canvas elements, and keep text in the details panel selectable.
+- The stage captures the pointer, so the browser delivers `click`/`dblclick` to the stage, not the step you pressed. `e.target` can't tell you what was hit. Use what `onPointerDown` recorded (`pressedOnItem`), and add any new interactive canvas element to `ITEM_SELECTOR`, or double-clicking it will add a step.
+- Download first draws the PNG (the slow part: PNG encoding), so `App.exportImage` shows `ExportingOverlay` and waits a frame so it can paint. The overlay fades in after 100ms (`.mm-delayed-fade`) so quick exports don't flash. Keep that if you change the export flow.
 - `exportPng.ts` reads colours from CSS variables at export time, so the PNG matches the active theme. New visual elements on cards must also be drawn there.
 - `useKeyboardShortcuts` ignores keys while an input or textarea is focused (Escape blurs it).
 - The local adapter keeps uploads inside localStorage, which is about 5 MB in total. Uploads are images only: files over 5 MB are rejected, the rest are resized to 1280px and re-encoded as JPEG to fit 1.5 MB. Video and PDF are links, not uploads. A real backend should implement `upload()` against object storage and return a `url` (and teach `importPlan.ts` to accept those hosted items).
