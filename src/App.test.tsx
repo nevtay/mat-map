@@ -135,6 +135,40 @@ describe('App', () => {
     expect(screen.getByText('Start your chain')).toBeInTheDocument();
   });
 
+  it('blocks text selection only while a pointer is down on the canvas', async () => {
+    await renderApp();
+    const canvas = screen.getByTestId('canvas');
+    expect(canvas).not.toHaveAttribute('data-gesture');
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
+    expect(canvas).toHaveAttribute('data-gesture', 'true');
+    fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
+    expect(canvas).not.toHaveAttribute('data-gesture');
+    fireEvent.pointerDown(canvas, { pointerId: 2, clientX: 5, clientY: 5 });
+    fireEvent.pointerCancel(canvas, { pointerId: 2 });
+    expect(canvas).not.toHaveAttribute('data-gesture');
+  });
+
+  it('clears a selection inside the canvas on press, but keeps one made elsewhere', async () => {
+    await renderApp();
+    const canvas = screen.getByTestId('canvas');
+    window.getSelection()!.selectAllChildren(canvas);
+    expect(window.getSelection()!.rangeCount).toBe(1);
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
+    fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
+    expect(window.getSelection()!.rangeCount).toBe(0);
+
+    const outside = screen.getByLabelText('Map name').parentElement!;
+    window.getSelection()!.selectAllChildren(outside);
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
+    fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
+    expect(window.getSelection()!.rangeCount).toBe(1);
+  });
+
+  it('cancels native drags starting inside the canvas', async () => {
+    await renderApp();
+    expect(fireEvent.dragStart(screen.getByTestId('canvas'))).toBe(false);
+  });
+
   it('imports a plan file as a new map', async () => {
     await renderApp();
     const src = createMap('Half guard');

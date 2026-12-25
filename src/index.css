@@ -139,6 +139,10 @@ body {
   background-color: var(--base);
   background-image: radial-gradient(var(--grid) 1.4px, transparent 1.4px);
 }
+.mm-stage[data-gesture] {
+  user-select: none;
+  -webkit-user-select: none;
+}
 .mm-layer {
   position: absolute;
   left: 0;

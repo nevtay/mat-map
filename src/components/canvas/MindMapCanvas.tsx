@@ -74,11 +74,23 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
   const toWorld = (clientX: number, clientY: number) =>
     screenToWorld(vp, local(clientX, clientY));
 
+  // Text selection is only blocked while a pointer is down (see `.mm-stage[data-gesture]`), so dragging never selects text.
+  const setGesturing = (on: boolean) => {
+    const el = stageRef.current;
+    if (!el) return;
+    if (on) el.dataset.gesture = "true";
+    else delete el.dataset.gesture;
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest("[data-overlay]")) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture?.(e.pointerId);
+    setGesturing(true);
+    // user-select: none doesn't clear a selection that already exists, and dragging selected text starts a native drag.
+    const sel = window.getSelection();
+    if (sel?.anchorNode && e.currentTarget.contains(sel.anchorNode)) sel.removeAllRanges();
 
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
@@ -197,6 +209,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
 
   const onPointerUp = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
+    if (!pointers.current.size) setGesturing(false);
     const g = gesture.current;
     if (!g) return;
     if (g.type === "pinch") {
@@ -236,6 +249,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
 
   const onPointerCancel = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
+    if (!pointers.current.size) setGesturing(false);
     gesture.current = null;
     setPreview(null);
     setDraggingId(null);
@@ -299,6 +313,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      onDragStart={(e) => e.preventDefault()}
       onDoubleClick={onDoubleClick}
     >
       <div
