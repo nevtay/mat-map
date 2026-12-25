@@ -4,6 +4,7 @@ import { MapDrawer } from "@/components/drawer/MapDrawer";
 import { ClearMapModal } from "@/components/layout/ClearMapModal";
 import { DeleteStepModal } from "@/components/layout/DeleteStepModal";
 import { ExportPreview } from "@/components/layout/ExportPreview";
+import { ExportingOverlay } from "@/components/layout/ExportingOverlay";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
@@ -30,6 +31,7 @@ export function App() {
   const viewport = useViewport(store.map, sizes.sizeOf, store.apply);
   const { addStepNear, deleteStep, deleteConnection } = useMapActions();
   const [exported, setExported] = useState<Blob | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [deleteStepId, setDeleteStepId] = useState<string | null>(null);
 
@@ -53,16 +55,27 @@ export function App() {
   }, [viewport, addStepNear, editor.selection]);
 
   const exportImage = async () => {
-    if (!store.map?.nodes.length) {
+    const map = store.map;
+    if (exporting) return;
+    if (!map?.nodes.length) {
       toast("Add a step before downloading.");
       return;
     }
-    const blob = await renderMapToPng(store.map, sizes.sizeOf);
-    if (!blob) {
-      toast("Could not draw the image in this browser.");
-      return;
+    setExporting(true);
+    try {
+      // Let the loading overlay paint before the drawing work blocks the main thread.
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve, 0)),
+      );
+      const blob = await renderMapToPng(map, sizes.sizeOf);
+      if (!blob) {
+        toast("Could not draw the image in this browser.");
+        return;
+      }
+      setExported(blob);
+    } finally {
+      setExporting(false);
     }
-    setExported(blob);
   };
 
   const clearMap = () => {
@@ -146,6 +159,7 @@ export function App() {
           onClose={() => setExported(null)}
         />
       )}
+      {exporting && <ExportingOverlay />}
       {confirmClear && store.map && (
         <ClearMapModal
           name={store.map.name}

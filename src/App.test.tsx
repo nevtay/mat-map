@@ -1,9 +1,13 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SAVE_DEBOUNCE_MS } from '@/config/constants';
+import { renderMapToPng } from '@/lib/exportPng';
 import { createMap, createStep } from '@/lib/mapFactory';
 import { MemoryAdapter, renderWithProviders } from '@/test/renderWithProviders';
 import { App } from './App';
+
+jest.mock('@/lib/exportPng');
+const mockRenderMapToPng = renderMapToPng as jest.MockedFunction<typeof renderMapToPng>;
 
 const renderApp = async (adapter = new MemoryAdapter()) => {
   const utils = renderWithProviders(<App />, { adapter });
@@ -162,6 +166,37 @@ describe('App', () => {
     fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
     fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
     expect(window.getSelection()!.rangeCount).toBe(1);
+  });
+
+  describe('download', () => {
+    beforeEach(() => {
+      URL.createObjectURL = jest.fn(() => 'blob:preview');
+      URL.revokeObjectURL = jest.fn();
+    });
+
+    it('shows a loading overlay while the image renders, then the download modal', async () => {
+      let finish!: (blob: Blob | null) => void;
+      mockRenderMapToPng.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      await renderApp();
+      await userEvent.click(screen.getByRole('button', { name: 'Download as image' }));
+
+      expect(await screen.findByRole('status', { name: 'Preparing download' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      await act(async () => finish(new Blob(['png'], { type: 'image/png' })));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
+    });
+
+    it('removes the overlay and says so when the image cannot be drawn', async () => {
+      mockRenderMapToPng.mockResolvedValue(null);
+      await renderApp();
+      await userEvent.click(screen.getByRole('button', { name: 'Download as image' }));
+
+      expect(await screen.findByText('Could not draw the image in this browser.')).toBeInTheDocument();
+      expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('adds a step on a double-click of the empty mat, but not on a step or connection', async () => {
