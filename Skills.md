@@ -133,6 +133,7 @@ Importing plans (recipe 10) only accepts uploaded media as inline JPEG data URLs
 - **Presentational components:** `render(<X … />)` + `userEvent`, query by role and label.
 - **Anything using the stores:** `renderWithProviders(<App />, { adapter: new MemoryAdapter([...]) })`, then `await screen.findByLabelText('Map name')` to wait for the load.
 - **Canvas clicks:** use `fireEvent.pointerDown` + `fireEvent.pointerUp` on the step card (`getByRole('button', { name: stepTitle })`).
+- **Phone layout:** jsdom has no CSS, so Tailwind breakpoints do nothing. UI that differs by screen size is switched in JS with `useMediaQuery`; override `window.matchMedia` in the test to pick a size.
 - **Saving:** use fake timers and advance by `SAVE_DEBOUNCE_MS`, then inspect `adapter.saved`.
 
 ---

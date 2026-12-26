@@ -10,7 +10,7 @@ Mind maps for your Brazilian jiu-jitsu game. Chain positions into sweeps, passes
 - Free-form connections: drag from a step's purple dot, or use **Connect to…**. Label each connection with the partner's reaction
 - One connection can fan out to several next steps, and its curve can be dragged to bend around other cards
 - Multiple maps: rename, duplicate, delete, plus a starter example
-- Pan, zoom, pinch and fit-to-screen; undo/redo
+- Pan, zoom, pinch and fit-to-screen; undo/redo (floating buttons on phones)
 - Clear a map back to empty, with one-step undo
 - Download a map as a PNG in the current theme, or as a JSON file
 - Import a plan from a JSON file (opens as a new map). Files are checked first, and errors say what to fix

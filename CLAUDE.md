@@ -55,10 +55,10 @@ src/
   storage/
     StorageAdapter.ts    interface every backend implements
     localStorageAdapter.ts  default: one localStorage key, uploads inlined as data URLs
-  hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert
+  hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert, useMediaQuery
   components/
     ui/                  NeuButton, Icon, Section (primitives)
-    layout/              TopBar, ZoomControls, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
+    layout/              TopBar, ZoomControls, FloatingHistory, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
     canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint
     drawer/              MapDrawer (incl. Import plan), MapListItem
     panel/               DetailsPanel → StepEditor | ConnectionEditor, CategoryPicker, MediaSection, MediaCard, ConnectionsList
@@ -101,6 +101,7 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 - The stage captures the pointer, so the browser delivers `click`/`dblclick` to the stage, not the step you pressed. `e.target` can't tell you what was hit. Use what `onPointerDown` recorded (`pressedOnItem`), and add any new interactive canvas element to `ITEM_SELECTOR`, or double-clicking it will add a step.
 - Download first draws the PNG (the slow part: PNG encoding), so `App.exportImage` shows `ExportingOverlay` and waits a frame so it can paint. The overlay fades in after 100ms (`.mm-delayed-fade`) so quick exports don't flash. Keep that if you change the export flow.
 - `exportPng.ts` reads colours from CSS variables at export time, so the PNG matches the active theme. New visual elements on cards must also be drawn there.
+- The top bar hides Undo/Redo below 640px (`sm`), so `App` renders `FloatingHistory` there, switched with `useMediaQuery('(max-width: 639px)')` rather than CSS. That keeps a single "Undo" button in the DOM (tests query by name). To test the phone layout, override `window.matchMedia` (see the "floating undo/redo" tests in `App.test.tsx`).
 - `useKeyboardShortcuts` ignores keys while an input or textarea is focused (Escape blurs it).
 - The local adapter keeps uploads inside localStorage, which is about 5 MB in total. Uploads are images only: files over 5 MB are rejected, the rest are resized to 1280px and re-encoded as JPEG to fit 1.5 MB. Video and PDF are links, not uploads. A real backend should implement `upload()` against object storage and return a `url` (and teach `importPlan.ts` to accept those hosted items).
 
