@@ -117,7 +117,8 @@ Importing plans (recipe 10) only accepts uploaded media as inline JPEG data URLs
 
 - Colours: read with `cssVar('--token')` or `resolveColor(category.color)` so both themes export correctly.
 - Card geometry comes from `sizeOf(id)` (measured DOM size), so layout matches the screen.
-- Pure helpers (like `wrapText`) should be exported and unit-tested. Canvas calls themselves aren't tested in jsdom.
+- The canvas scale comes from `exportScale(W, H)`, which keeps the image under the browser's canvas limits. Size anything new in logical pixels and let `exportScale` decide the scale; don't hard-code a multiplier.
+- Pure helpers (like `wrapText` and `exportScale`) should be exported and unit-tested. Canvas calls themselves aren't tested in jsdom.
 - **The canvas size comes from `mapBounds(map.nodes, sizeOf)`, then grown to also contain every
   curve's Bezier control points (a cubic Bezier always lies within the convex hull of
   `p1, c1, c2, p2`) and every label chip's measured width.** If you add a new per-edge visual

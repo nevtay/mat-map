@@ -1,12 +1,13 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SAVE_DEBOUNCE_MS } from '@/config/constants';
-import { renderMapToPng } from '@/lib/exportPng';
+import { ExportTooLargeError, renderMapToPng } from '@/lib/exportPng';
 import { createMap, createStep } from '@/lib/mapFactory';
 import { MemoryAdapter, renderWithProviders } from '@/test/renderWithProviders';
 import { App } from './App';
 
-jest.mock('@/lib/exportPng');
+// Keep the real ExportTooLargeError; only the drawing is replaced.
+jest.mock('@/lib/exportPng', () => ({ ...jest.requireActual('@/lib/exportPng'), renderMapToPng: jest.fn() }));
 const mockRenderMapToPng = renderMapToPng as jest.MockedFunction<typeof renderMapToPng>;
 
 const renderApp = async (adapter = new MemoryAdapter()) => {
@@ -95,6 +96,16 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Redo' })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
     expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+  });
+
+  it('explains what to do when the map is too big to export as one image', async () => {
+    mockRenderMapToPng.mockRejectedValue(new ExportTooLargeError());
+    await renderApp();
+    await userEvent.click(screen.getByRole('button', { name: 'Download as image' }));
+
+    expect(await screen.findByText(/too far to export as one image.*split it into smaller maps/)).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   describe('floating undo/redo', () => {

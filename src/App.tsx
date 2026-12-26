@@ -9,6 +9,7 @@ import { FloatingHistory } from "@/components/layout/FloatingHistory";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
+import { LONG_TOAST_MS } from "@/config/constants";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMapActions } from "@/hooks/useMapActions";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -17,7 +18,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useViewport } from "@/hooks/useViewport";
 import { downloadBlob } from "@/lib/download";
 import { mapToJsonBlob } from "@/lib/exportJson";
-import { renderMapToPng } from "@/lib/exportPng";
+import { ExportTooLargeError, renderMapToPng } from "@/lib/exportPng";
 import { toFilename } from "@/lib/filename";
 import { screenToWorld } from "@/lib/viewport";
 import { useEditor } from "@/state/EditorContext";
@@ -77,6 +78,9 @@ export function App() {
         return;
       }
       setExported(blob);
+    } catch (e) {
+      if (!(e instanceof ExportTooLargeError)) throw e;
+      toast(e.message, { duration: LONG_TOAST_MS });
     } finally {
       setExporting(false);
     }

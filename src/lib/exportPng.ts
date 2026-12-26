@@ -23,11 +23,33 @@ const readPalette = (): Palette => ({
   edge: cssVar('--edge'),
 });
 
+/** Browsers refuse canvases past some size (iOS Safari: about 16.7 million pixels), so stay under this. */
+const MAX_CANVAS_PIXELS = 16_000_000;
+const MAX_CANVAS_SIDE = 16_384;
+/** Below this the image would be too blurry to read, so we give up instead. */
+const MIN_EXPORT_SCALE = 0.5;
+
+export class ExportTooLargeError extends Error {
+  constructor() {
+    super('This map spreads too far to export as one image. Move some steps closer together or split it into smaller maps, then try again.');
+  }
+}
+
 /**
- * Draw the map straight onto a canvas (no DOM screenshot), in the current theme.
- * Resolves null for an empty map.
+ * The sharpest scale (up to `preferred`) at which a width × height map still fits the canvas limits.
+ * Null when even the minimum scale doesn't fit.
  */
-export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size, scale = 2): Promise<Blob | null> {
+export function exportScale(width: number, height: number, preferred = 2): number | null {
+  const fit = Math.min(preferred, Math.sqrt(MAX_CANVAS_PIXELS / (width * height)), MAX_CANVAS_SIDE / Math.max(width, height));
+  return fit >= MIN_EXPORT_SCALE ? fit : null;
+}
+
+/**
+ * Draw the map straight onto a canvas (no DOM screenshot), in the current theme, at up to `preferredScale`
+ * (lowered for very large maps; see exportScale).
+ * Resolves null for an empty map. Throws ExportTooLargeError when the map is too big for any readable image.
+ */
+export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size, preferredScale = 2): Promise<Blob | null> {
   const nodeBounds = mapBounds(map.nodes, sizeOf);
   if (!nodeBounds) return null;
   await document.fonts?.ready;
@@ -73,8 +95,10 @@ export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size,
 
   const W = Math.ceil(x1 - x0 + pad * 2);
   const H = Math.ceil(y1 - y0 + pad * 2 + head);
-  canvas.width = W * scale;
-  canvas.height = H * scale;
+  const scale = exportScale(W, H, preferredScale);
+  if (scale === null) throw new ExportTooLargeError();
+  canvas.width = Math.floor(W * scale);
+  canvas.height = Math.floor(H * scale);
   ctx.scale(scale, scale);
   const ox = pad - x0;
   const oy = pad + head - y0;
