@@ -5,11 +5,13 @@ import { ClearMapModal } from "@/components/layout/ClearMapModal";
 import { DeleteStepModal } from "@/components/layout/DeleteStepModal";
 import { ExportPreview } from "@/components/layout/ExportPreview";
 import { ExportingOverlay } from "@/components/layout/ExportingOverlay";
+import { FloatingHistory } from "@/components/layout/FloatingHistory";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMapActions } from "@/hooks/useMapActions";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNodeSizes } from "@/hooks/useNodeSizes";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewport } from "@/hooks/useViewport";
@@ -32,6 +34,8 @@ export function App() {
   const { addStepNear, deleteStep, deleteConnection } = useMapActions();
   const [exported, setExported] = useState<Blob | null>(null);
   const [exporting, setExporting] = useState(false);
+  // Below Tailwind's `sm` breakpoint, where the top bar hides undo/redo.
+  const isPhone = useMediaQuery("(max-width: 639px)");
   const [confirmClear, setConfirmClear] = useState(false);
   const [deleteStepId, setDeleteStepId] = useState<string | null>(null);
 
@@ -131,6 +135,14 @@ export function App() {
         onZoomOut={() => viewport.zoomBy(1 / 1.2)}
         onFit={viewport.fit}
       />
+      {isPhone && (
+        <FloatingHistory
+          canUndo={store.canUndo}
+          canRedo={store.canRedo}
+          onUndo={store.undo}
+          onRedo={store.redo}
+        />
+      )}
       <DetailsPanel />
       <MapDrawer onFocusName={focusName} />
       {store.saveError && (

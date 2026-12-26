@@ -97,6 +97,50 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
   });
 
+  describe('floating undo/redo', () => {
+    const realMatchMedia = window.matchMedia;
+    afterEach(() => {
+      window.matchMedia = realMatchMedia;
+    });
+    const setPhone = (phone: boolean) => {
+      window.matchMedia = ((query: string) => ({
+        matches: phone && query.includes('max-width'),
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      })) as typeof window.matchMedia;
+    };
+
+    it('is not rendered on larger screens', async () => {
+      setPhone(false);
+      await renderApp();
+      expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(1);
+    });
+
+    it('undoes and redoes from the floating buttons on a phone', async () => {
+      setPhone(true);
+      await renderApp();
+      // The top bar's own (CSS-hidden) buttons come first; the floating pair is last.
+      const last = (name: string) => screen.getAllByRole('button', { name }).at(-1)!;
+      expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(2);
+      expect(last('Undo')).toBeDisabled();
+
+      clickStep('Omoplata');
+      await userEvent.click(screen.getByRole('button', { name: 'Delete step' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Delete step and its links' }));
+      expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+
+      await userEvent.click(last('Undo'));
+      expect(screen.getByRole('button', { name: 'Omoplata' })).toBeInTheDocument();
+      await userEvent.click(last('Redo'));
+      expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+    });
+  });
+
   it('opens a Yes/No modal for a selected step on the Delete key, and No cancels', async () => {
     await renderApp();
     clickStep('Omoplata');
