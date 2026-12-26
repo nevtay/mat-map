@@ -91,13 +91,12 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
   const onPointerDown = (e: React.PointerEvent) => {
     const target = e.target as HTMLElement;
     pressedOnItem.current = !!target.closest(ITEM_SELECTOR);
+    // The canvas blocks selection, so the browser won't collapse an existing one (e.g. from Select All) on click; do it here.
+    window.getSelection()?.removeAllRanges();
     if (target.closest("[data-overlay]")) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture?.(e.pointerId);
     setGesturing(true);
-    // user-select: none doesn't clear a selection that already exists, and dragging selected text starts a native drag.
-    const sel = window.getSelection();
-    if (sel?.anchorNode && e.currentTarget.contains(sel.anchorNode)) sel.removeAllRanges();
 
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];

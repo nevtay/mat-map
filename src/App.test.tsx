@@ -207,20 +207,29 @@ describe('App', () => {
     expect(canvas).not.toHaveAttribute('data-gesture');
   });
 
-  it('clears a selection inside the canvas on press, but keeps one made elsewhere', async () => {
+  it('clears any text selection when the canvas is pressed, including Select All', async () => {
     await renderApp();
     const canvas = screen.getByTestId('canvas');
-    window.getSelection()!.selectAllChildren(canvas);
-    expect(window.getSelection()!.rangeCount).toBe(1);
-    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
-    fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
-    expect(window.getSelection()!.rangeCount).toBe(0);
+    const press = () => {
+      fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
+      fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
+    };
+    const selection = window.getSelection()!;
 
-    const outside = screen.getByLabelText('Map name').parentElement!;
-    window.getSelection()!.selectAllChildren(outside);
-    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
-    fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
-    expect(window.getSelection()!.rangeCount).toBe(1);
+    selection.selectAllChildren(canvas);
+    expect(selection.rangeCount).toBe(1);
+    press();
+    expect(selection.rangeCount).toBe(0);
+
+    // Select All starts at the page body, outside the canvas.
+    selection.selectAllChildren(document.body);
+    expect(selection.rangeCount).toBe(1);
+    press();
+    expect(selection.rangeCount).toBe(0);
+
+    selection.selectAllChildren(screen.getByLabelText('Map name').parentElement!);
+    press();
+    expect(selection.rangeCount).toBe(0);
   });
 
   describe('download', () => {
