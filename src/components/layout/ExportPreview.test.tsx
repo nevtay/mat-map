@@ -9,6 +9,21 @@ beforeAll(() => {
 });
 
 describe('ExportPreview', () => {
+  it('shows the exported image so it can be checked before downloading', () => {
+    const { unmount } = render(
+      <ExportPreview
+        blob={new Blob(['png'], { type: 'image/png' })}
+        name="Closed guard"
+        onDownload={() => {}}
+        onDownloadJson={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Preview of Closed guard' })).toHaveAttribute('src', 'blob:preview');
+    unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
+  });
+
   it('offers PNG and JSON downloads, each calling its own handler', async () => {
     const onDownload = jest.fn();
     const onDownloadJson = jest.fn();

@@ -52,6 +52,13 @@ export function ExportPreview({
             ✕
           </NeuButton>
         </div>
+        <div className="min-h-0 flex-1 overflow-auto rounded-2xl p-2 shadow-nm-in-sm">
+          <img
+            src={url}
+            alt={`Preview of ${name}`}
+            className="mx-auto block h-auto max-h-[60vh] w-auto max-w-full object-contain"
+          />
+        </div>
       </div>
     </Modal>
   );
