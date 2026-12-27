@@ -2,22 +2,29 @@ import { useEffect, useMemo } from "react";
 import { NeuButton } from "@/components/ui/NeuButton";
 import { Modal } from "./Modal";
 
-/** Shown after export: the image, plus download buttons for the PNG and the map's JSON file. */
+/**
+ * Shown after export: the image, plus download buttons for the PNG and the map's JSON file.
+ * When there is no image (`blob` is null), `error` says why, the PNG button is disabled and the JSON one still works.
+ */
 export function ExportPreview({
   blob,
+  error,
   name,
   onDownload,
   onDownloadJson,
   onClose,
 }: {
-  blob: Blob;
+  blob: Blob | null;
+  error?: string;
   name: string;
   onDownload: () => void;
   onDownloadJson: () => void;
   onClose: () => void;
 }) {
-  const url = useMemo(() => URL.createObjectURL(blob), [blob]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
+  useEffect(() => () => {
+    if (url) URL.revokeObjectURL(url);
+  }, [url]);
   return (
     <Modal label={`${name} image`} onClose={onClose}>
       <div className="flex max-h-full w-full max-w-3xl flex-col rounded-[28px] bg-base p-5 shadow-nm-lg">
@@ -33,6 +40,7 @@ export function ExportPreview({
               variant="primary"
               className="flex-1 px-4 py-2 text-sm sm:flex-none"
               onClick={onDownload}
+              disabled={!blob}
             >
               Download PNG
             </NeuButton>
@@ -52,13 +60,19 @@ export function ExportPreview({
             ✕
           </NeuButton>
         </div>
-        <div className="min-h-0 flex-1 overflow-auto rounded-2xl p-2 shadow-nm-in-sm">
-          <img
-            src={url}
-            alt={`Preview of ${name}`}
-            className="mx-auto block h-auto max-h-[60vh] w-auto max-w-full object-contain"
-          />
-        </div>
+        {url ? (
+          <div className="min-h-0 flex-1 overflow-auto rounded-2xl p-2 shadow-nm-in-sm">
+            <img
+              src={url}
+              alt={`Preview of ${name}`}
+              className="mx-auto block h-auto max-h-[60vh] w-auto max-w-full object-contain"
+            />
+          </div>
+        ) : (
+          <p role="alert" className="rounded-2xl p-4 text-sm text-ink2 shadow-nm-in-sm">
+            {error ?? "The image isn't available."} You can still download the JSON file.
+          </p>
+        )}
       </div>
     </Modal>
   );

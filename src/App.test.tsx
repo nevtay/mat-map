@@ -98,14 +98,17 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
   });
 
-  it('explains what to do when the map is too big to export as one image', async () => {
+  it('still opens the download modal, with JSON available, when the map is too big for one image', async () => {
     mockRenderMapToPng.mockRejectedValue(new ExportTooLargeError());
     await renderApp();
     await userEvent.click(screen.getByRole('button', { name: 'Download as image' }));
 
-    expect(await screen.findByText(/too far to export as one image.*split it into smaller maps/)).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/too far to export as one image.*split it into smaller maps.*download the JSON/);
+    expect(within(dialog).getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Download JSON' })).toBeEnabled();
+    expect(within(dialog).queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   describe('floating undo/redo', () => {
@@ -252,14 +255,16 @@ describe('App', () => {
       expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
     });
 
-    it('removes the overlay and says so when the image cannot be drawn', async () => {
+    it('removes the overlay and opens the modal with JSON only when the browser cannot draw the image', async () => {
       mockRenderMapToPng.mockResolvedValue(null);
       await renderApp();
       await userEvent.click(screen.getByRole('button', { name: 'Download as image' }));
 
-      expect(await screen.findByText('Could not draw the image in this browser.')).toBeInTheDocument();
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByRole('alert')).toHaveTextContent("This browser couldn't draw the image.");
+      expect(within(dialog).getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+      expect(within(dialog).getByRole('button', { name: 'Download JSON' })).toBeEnabled();
       expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
 

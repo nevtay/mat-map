@@ -31,7 +31,7 @@ const MIN_EXPORT_SCALE = 0.5;
 
 export class ExportTooLargeError extends Error {
   constructor() {
-    super('This map spreads too far to export as one image. Move some steps closer together or split it into smaller maps, then try again.');
+    super('This map spreads too far to export as one image. Move some steps closer together or split it into smaller maps.');
   }
 }
 

@@ -9,7 +9,6 @@ import { FloatingHistory } from "@/components/layout/FloatingHistory";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
-import { LONG_TOAST_MS } from "@/config/constants";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMapActions } from "@/hooks/useMapActions";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -33,7 +32,11 @@ export function App() {
   const sizes = useNodeSizes();
   const viewport = useViewport(store.map, sizes.sizeOf, store.apply);
   const { addStepNear, deleteStep, deleteConnection } = useMapActions();
-  const [exported, setExported] = useState<Blob | null>(null);
+  /** The download modal's content: the image, or why there isn't one. Null while the modal is closed. */
+  const [exported, setExported] = useState<{
+    blob: Blob | null;
+    error?: string;
+  } | null>(null);
   const [exporting, setExporting] = useState(false);
   // Below Tailwind's `sm` breakpoint, where the top bar hides undo/redo.
   const isPhone = useMediaQuery("(max-width: 639px)");
@@ -73,14 +76,15 @@ export function App() {
         requestAnimationFrame(() => setTimeout(resolve, 0)),
       );
       const blob = await renderMapToPng(map, sizes.sizeOf);
-      if (!blob) {
-        toast("Could not draw the image in this browser.");
-        return;
-      }
-      setExported(blob);
+      // If the image can't be made, still open the modal so the JSON download stays reachable.
+      setExported(
+        blob
+          ? { blob }
+          : { blob: null, error: "This browser couldn't draw the image." },
+      );
     } catch (e) {
       if (!(e instanceof ExportTooLargeError)) throw e;
-      toast(e.message, { duration: LONG_TOAST_MS });
+      setExported({ blob: null, error: e.message });
     } finally {
       setExporting(false);
     }
@@ -159,11 +163,13 @@ export function App() {
       )}
       {exported && store.map && (
         <ExportPreview
-          blob={exported}
+          blob={exported.blob}
+          error={exported.error}
           name={store.map.name}
           onDownload={() =>
             store.map &&
-            downloadBlob(exported, toFilename(store.map.name, "png"))
+            exported.blob &&
+            downloadBlob(exported.blob, toFilename(store.map.name, "png"))
           }
           onDownloadJson={() =>
             store.map &&

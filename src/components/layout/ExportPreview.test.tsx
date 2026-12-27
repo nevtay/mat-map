@@ -24,6 +24,30 @@ describe('ExportPreview', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
   });
 
+  it('explains why there is no image, disables PNG and keeps JSON working', async () => {
+    const onDownload = jest.fn();
+    const onDownloadJson = jest.fn();
+    render(
+      <ExportPreview
+        blob={null}
+        error="This map spreads too far to export as one image."
+        name="Closed guard"
+        onDownload={onDownload}
+        onDownloadJson={onDownloadJson}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('This map spreads too far to export as one image. You can still download the JSON file.');
+
+    expect(screen.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
+    expect(onDownload).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Download JSON' }));
+    expect(onDownloadJson).toHaveBeenCalledTimes(1);
+  });
+
   it('offers PNG and JSON downloads, each calling its own handler', async () => {
     const onDownload = jest.fn();
     const onDownloadJson = jest.fn();
