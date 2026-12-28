@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useEditor } from '@/state/EditorContext';
 import { useMapStore } from '@/state/MapStoreContext';
 import { useToast } from '@/state/ToastContext';
+import { StorageFullError } from '@/storage/StorageAdapter';
 import { MapListItem } from './MapListItem';
 
 /** Left drawer listing every map, with create / rename / duplicate / delete. */
@@ -20,15 +21,27 @@ export function MapDrawer({ onFocusName }: { onFocusName: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const importFile = async (file: File) => {
+    const failed = (message: string) => toast(message, { duration: LONG_TOAST_MS });
+    let imported;
     try {
-      const imported = await importPlanFile(file);
-      store.importMap(imported);
-      select(null);
-      close();
-      toast(`Imported "${imported.name}"`);
+      imported = await importPlanFile(file);
     } catch (e) {
-      toast(e instanceof ImportError ? e.message : 'Could not import that file. Export the plan again with Download JSON and try again.', { duration: LONG_TOAST_MS });
+      failed(e instanceof ImportError ? e.message : 'Could not import that file. Export the plan again with Download JSON and try again.');
+      return;
     }
+    try {
+      await store.importMap(imported);
+    } catch (e) {
+      failed(
+        e instanceof StorageFullError
+          ? "There isn't enough room in this browser's storage for this plan. Delete old maps or large images, or use links instead of images in the plan, then try again."
+          : 'Could not save the imported plan. Try again.',
+      );
+      return;
+    }
+    select(null);
+    close();
+    toast(`Imported "${imported.name}"`);
   };
 
   return (

@@ -4,7 +4,7 @@ import { uid } from '@/lib/ids';
 import { migrate } from '@/lib/mapFactory';
 import { fileMediaType } from '@/lib/media';
 import type { MediaItem, MindMap } from '@/types';
-import type { StorageAdapter } from './StorageAdapter';
+import { StorageFullError, type StorageAdapter } from './StorageAdapter';
 
 /** Longest side an uploaded image is resized to before re-encoding. */
 const MAX_IMAGE_DIMENSION = 1280;
@@ -40,7 +40,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     try {
       localStorage.setItem(this.key, JSON.stringify(maps));
     } catch {
-      throw new Error('This browser’s storage is full. Remove large uploads or old maps.');
+      throw new StorageFullError('This browser’s storage is full. Remove large uploads or old maps.');
     }
   }
 

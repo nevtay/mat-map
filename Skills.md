@@ -90,7 +90,7 @@ Undo restores the original curve in one step.
 
 1. Create `src/storage/myBackendAdapter.ts` implementing `StorageAdapter`:
    - `list()` returns `MindMap[]`. Pass each record through `migrate()`.
-   - `save(map)` is an upsert by `map.id`. It's called debounced, once per changed map.
+   - `save(map)` is an upsert by `map.id`. It's called debounced, once per changed map. Import plan calls it once up front and only opens the map if it succeeds. Throw `StorageFullError` (from `StorageAdapter.ts`) when there's no room, so the import toast can tell people what to delete.
    - `remove(id)`
    - `upload(file)` stores the file and returns `{ id, kind: 'upload', type, name, url }`. Throw `new Error(readableMessage)` on failure; the UI shows the message as a toast.
    - `description` is shown at the bottom of the maps drawer ("Saved to your account").

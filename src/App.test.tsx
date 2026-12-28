@@ -4,6 +4,7 @@ import { SAVE_DEBOUNCE_MS } from '@/config/constants';
 import { ExportTooLargeError, renderMapToPng } from '@/lib/exportPng';
 import { createMap, createStep } from '@/lib/mapFactory';
 import { MemoryAdapter, renderWithProviders } from '@/test/renderWithProviders';
+import { StorageFullError } from '@/storage/StorageAdapter';
 import { App } from './App';
 
 // Keep the real ExportTooLargeError; only the drawing is replaced.
@@ -310,6 +311,48 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByLabelText('Map name')).toHaveValue('Half guard'));
     expect(screen.getByRole('button', { name: 'Knee shield' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Imported "Half guard"');
+  });
+
+  it('saves an imported plan once, straight away, before opening it', async () => {
+    class CountingAdapter extends MemoryAdapter {
+      saves: string[] = [];
+      async save(map: Parameters<MemoryAdapter['save']>[0]) {
+        this.saves.push(map.name);
+        return super.save(map);
+      }
+    }
+    const adapter = new CountingAdapter();
+    await renderApp(adapter);
+    const src = createMap('Half guard');
+    src.nodes = [createStep(0, 0, { title: 'Knee shield' })];
+    await userEvent.click(screen.getByRole('button', { name: 'Your maps' }));
+    await userEvent.upload(screen.getByLabelText('Plan file'), new File([JSON.stringify(src)], 'hg.json', { type: 'application/json' }));
+    await waitFor(() => expect(screen.getByLabelText('Map name')).toHaveValue('Half guard'));
+    expect([...adapter.saved.values()].some((m) => m.name === 'Half guard')).toBe(true);
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 150));
+    });
+    expect(adapter.saves.filter((n) => n === 'Half guard')).toHaveLength(1);
+  });
+
+  it('refuses an import that does not fit in storage, with advice, and adds nothing', async () => {
+    class FullAdapter extends MemoryAdapter {
+      async save(): Promise<void> {
+        throw new StorageFullError('full');
+      }
+    }
+    const adapter = new FullAdapter();
+    await renderApp(adapter);
+    const src = createMap('Half guard');
+    src.nodes = [createStep(0, 0, { title: 'Knee shield' })];
+    await userEvent.click(screen.getByRole('button', { name: 'Your maps' }));
+    await userEvent.upload(screen.getByLabelText('Plan file'), new File([JSON.stringify(src)], 'hg.json', { type: 'application/json' }));
+
+    expect(await screen.findByText(/isn't enough room in this browser's storage.*Delete old maps or large images.*use links/)).toBeInTheDocument();
+    expect(screen.queryByText(/Imported "Half guard"/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Map name')).toHaveValue('Closed guard chain (example)');
+    expect(screen.queryByRole('button', { name: /Half guard/ })).not.toBeInTheDocument();
   });
 
   it('shows advice when an import fails, and leaves the open map alone', async () => {

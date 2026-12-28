@@ -24,7 +24,8 @@ export interface MapStore {
   redo: () => void;
   createMap: (name?: string) => MindMap;
   addExample: () => void;
-  importMap: (map: MindMap) => void;
+  /** Saves the map through the adapter first, then opens it. Rejects (adding nothing) if the save fails. */
+  importMap: (map: MindMap) => Promise<void>;
   openMap: (id: string) => void;
   renameMap: (id: string, name: string) => void;
   duplicateMap: (id: string) => void;
@@ -140,7 +141,12 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
         return m;
       },
       addExample: () => dispatch({ type: 'add', map: createExampleMap() }),
-      importMap: (map) => dispatch({ type: 'add', map }),
+      importMap: async (map) => {
+        await adapter.save(map);
+        // Marked as saved so the debounced save below doesn't write it a second time.
+        saved.current.set(map.id, map);
+        dispatch({ type: 'add', map });
+      },
       openMap: (id) => dispatch({ type: 'open', id }),
       renameMap: (id, name) =>
         id === state.currentId

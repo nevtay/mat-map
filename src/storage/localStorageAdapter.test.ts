@@ -1,6 +1,7 @@
 import { compressImage } from '@/lib/imageCompress';
 import { createMap } from '@/lib/mapFactory';
 import { LocalStorageAdapter } from './localStorageAdapter';
+import { StorageFullError } from './StorageAdapter';
 
 jest.mock('@/lib/imageCompress');
 
@@ -19,6 +20,17 @@ describe('LocalStorageAdapter', () => {
     expect(await store.list()).toEqual([expect.objectContaining({ id: m.id, name: 'Guard v2' })]);
     await store.remove(m.id);
     expect(await store.list()).toEqual([]);
+  });
+
+  it('throws StorageFullError when the browser has no room left', async () => {
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota exceeded', 'QuotaExceededError');
+    });
+    try {
+      await expect(new LocalStorageAdapter('test.maps').save(createMap('Big'))).rejects.toBeInstanceOf(StorageFullError);
+    } finally {
+      setItem.mockRestore();
+    }
   });
 
   it('ignores corrupt data', async () => {
