@@ -88,7 +88,7 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 - **Canvas:** step cards are absolutely positioned at their centre (`x`, `y` in world coordinates) inside a transformed layer. Pointer logic is delegated through `data-node`, `data-handle`, `data-edge`, `data-elabel` (a connection's trigger label/waypoint dot, draggable to bend its curve) and `data-overlay` attributes in `MindMapCanvas`. Keep those attributes when restyling.
 - **Card sizes:** `StepCard` reports its size to `useNodeSizes`. Connections, fit-to-screen and PNG export read it. jsdom reports 0, so the default size from `constants.ts` is used in tests.
 - **Copy:** plain, direct, BJJ vocabulary ("step", "connection", "trigger"). Deletions confirm in-page; there are no `window.confirm` dialogs.
-- **Accessibility:** every input has a label, icon buttons have `aria-label`, hidden drawers are `inert` (via `useInert`), and focus rings come from `:focus-visible`.
+- **Accessibility:** every input has a label, icon buttons have `aria-label`, hidden drawers are `inert` (via `useInert`), and focus rings come from `:focus-visible`. Every dialog goes through `Modal`, which moves focus in, keeps Tab inside and returns focus to the opener on close. Put `data-autofocus` on the safe button (No, Cancel) in confirmations.
 - **Tests:** query by role and label (RTL), not by class. Use `renderWithProviders` + `MemoryAdapter` for anything touching the store. Canvas clicks need `fireEvent.pointerDown`/`pointerUp` (see `App.test.tsx`).
 
 ## Gotchas

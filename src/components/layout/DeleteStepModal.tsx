@@ -10,7 +10,7 @@ export function DeleteStepModal({ name, onConfirm, onClose }: { name: string; on
         <h2 className="display text-2xl font-extrabold uppercase">{name || 'Untitled step'}</h2>
         <p className="mt-3 text-sm text-ink2">Delete this step and its links?</p>
         <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <NeuButton variant="pill" className="px-4 py-2 text-sm" onClick={onClose}>
+          <NeuButton variant="pill" className="px-4 py-2 text-sm" onClick={onClose} data-autofocus>
             No
           </NeuButton>
           <NeuButton variant="pill-danger" className="px-4 py-2 text-sm" onClick={onConfirm}>

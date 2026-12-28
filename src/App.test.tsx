@@ -172,6 +172,16 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
   });
 
+  it('starts on the safe choice in a confirmation, and hands focus back when it closes', async () => {
+    await renderApp();
+    const clear = screen.getByRole('button', { name: 'Clear map' });
+    await userEvent.click(clear);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(clear).toHaveFocus();
+  });
+
   it('clears the map after confirmation and undoes it', async () => {
     await renderApp();
     await userEvent.click(screen.getByRole('button', { name: 'Clear map' }));
