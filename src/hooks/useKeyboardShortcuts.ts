@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
 export interface ShortcutHandlers {
   undo: () => void;
@@ -10,36 +10,53 @@ export interface ShortcutHandlers {
 
 const isTyping = () => {
   const el = document.activeElement;
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || (el as HTMLElement).isContentEditable);
+  return (
+    !!el &&
+    (el.tagName === "INPUT" ||
+      el.tagName === "TEXTAREA" ||
+      (el as HTMLElement).isContentEditable)
+  );
 };
 
-/** Global shortcuts: Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, N, Delete/Backspace, Escape. */
+/** `Modal` marks every dialog this way. */
+const isDialogOpen = () => !!document.querySelector('[aria-modal="true"]');
+
+/**
+ * Global shortcuts: Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, N, Delete/Backspace, Escape.
+ * All are off while a dialog is open, so keys can't change the map behind it. `Modal` handles its own Escape.
+ */
 export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
   const ref = useRef(handlers);
   ref.current = handlers;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isDialogOpen()) return;
       const h = ref.current;
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         if (isTyping()) (document.activeElement as HTMLElement).blur();
         else h.escape();
         return;
       }
       if (isTyping()) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) h.redo();
         else h.undo();
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      } else if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
         h.deleteSelection();
-      } else if (e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      } else if (
+        e.key.toLowerCase() === "n" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
         e.preventDefault();
         h.addStep();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 }

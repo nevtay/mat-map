@@ -23,23 +23,25 @@ npm install
 npm run dev
 ```
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Dev server with hot reload |
-| `npm run build` | Typecheck and build to `dist/` |
-| `npm run preview` | Serve the production build |
-| `npm test` | Run the Jest + React Testing Library suite |
-| `npm run typecheck` | TypeScript only |
+| Command             | What it does                               |
+| ------------------- | ------------------------------------------ |
+| `npm run dev`       | Dev server with hot reload                 |
+| `npm run build`     | Typecheck and build to `dist/`             |
+| `npm run preview`   | Serve the production build                 |
+| `npm test`          | Run the Jest + React Testing Library suite |
+| `npm run typecheck` | TypeScript only                            |
 
 ## Shortcuts
 
-| Key | Action |
-| --- | --- |
-| `N` | Add a step (linked to the selected one) |
-| `Delete` / `Backspace` | Remove the selected connection, or ask to delete the selected step |
-| `Ctrl/Cmd + Z`, `Shift + Ctrl/Cmd + Z` | Undo, redo |
-| `Esc` | Cancel connecting, close panels |
-| Double-click the mat | Add a step there |
+| Key                                    | Action                                                                                   |
+| -------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `N`                                    | Add a step (linked to the selected one)                                                  |
+| `Delete` / `Backspace`                 | Delete the selected connection (undo brings it back), or ask to delete the selected step |
+| `Ctrl/Cmd + Z`, `Shift + Ctrl/Cmd + Z` | Undo, redo                                                                               |
+| `Esc`                                  | Cancel connecting, close panels                                                          |
+| Double-click the mat                   | Add a step there                                                                         |
+
+Shortcuts are off while a dialog is open; `Esc` closes the dialog.
 
 ## Storage
 

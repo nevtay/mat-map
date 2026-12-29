@@ -1,125 +1,234 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { SAVE_DEBOUNCE_MS } from '@/config/constants';
-import { ExportTooLargeError, renderMapToPng } from '@/lib/exportPng';
-import { createMap, createStep } from '@/lib/mapFactory';
-import { MemoryAdapter, renderWithProviders } from '@/test/renderWithProviders';
-import { StorageFullError } from '@/storage/StorageAdapter';
-import { App } from './App';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { SAVE_DEBOUNCE_MS } from "@/config/constants";
+import { ExportTooLargeError, renderMapToPng } from "@/lib/exportPng";
+import { createMap, createStep } from "@/lib/mapFactory";
+import { MemoryAdapter, renderWithProviders } from "@/test/renderWithProviders";
+import { StorageFullError } from "@/storage/StorageAdapter";
+import { App } from "./App";
 
 // Keep the real ExportTooLargeError; only the drawing is replaced.
-jest.mock('@/lib/exportPng', () => ({ ...jest.requireActual('@/lib/exportPng'), renderMapToPng: jest.fn() }));
-const mockRenderMapToPng = renderMapToPng as jest.MockedFunction<typeof renderMapToPng>;
+jest.mock("@/lib/exportPng", () => ({
+  ...jest.requireActual("@/lib/exportPng"),
+  renderMapToPng: jest.fn(),
+}));
+const mockRenderMapToPng = renderMapToPng as jest.MockedFunction<
+  typeof renderMapToPng
+>;
 
 const renderApp = async (adapter = new MemoryAdapter()) => {
   const utils = renderWithProviders(<App />, { adapter });
-  await screen.findByLabelText('Map name');
+  await screen.findByLabelText("Map name");
   return utils;
 };
 
 /** Click a step card (pointer events drive selection on the canvas). */
 const clickStep = (name: string) => {
-  const card = screen.getByRole('button', { name });
+  const card = screen.getByRole("button", { name });
   fireEvent.pointerDown(card, { pointerId: 1, clientX: 10, clientY: 10 });
   fireEvent.pointerUp(card, { pointerId: 1, clientX: 10, clientY: 10 });
 };
 
-describe('App', () => {
-  it('opens the example map for a new user', async () => {
+describe("App", () => {
+  it("opens the example map for a new user", async () => {
     await renderApp();
-    expect(screen.getByLabelText('Map name')).toHaveValue('Closed guard chain (example)');
-    expect(screen.getByRole('button', { name: 'Armbar' })).toBeInTheDocument();
+    expect(screen.getByLabelText("Map name")).toHaveValue(
+      "Closed guard chain (example)",
+    );
+    expect(screen.getByRole("button", { name: "Armbar" })).toBeInTheDocument();
   });
 
-  it('loads saved maps instead of the example', async () => {
-    const m = createMap('Half guard');
-    m.nodes = [createStep(0, 0, { title: 'Knee shield' })];
+  it("loads saved maps instead of the example", async () => {
+    const m = createMap("Half guard");
+    m.nodes = [createStep(0, 0, { title: "Knee shield" })];
     await renderApp(new MemoryAdapter([m]));
-    expect(screen.getByLabelText('Map name')).toHaveValue('Half guard');
-    expect(screen.getByRole('button', { name: 'Knee shield' })).toBeInTheDocument();
+    expect(screen.getByLabelText("Map name")).toHaveValue("Half guard");
+    expect(
+      screen.getByRole("button", { name: "Knee shield" }),
+    ).toBeInTheDocument();
   });
 
-  it('renames the map and saves it', async () => {
+  it("renames the map and saves it", async () => {
     jest.useFakeTimers();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { adapter } = await renderApp();
-    const input = screen.getByLabelText('Map name');
+    const input = screen.getByLabelText("Map name");
     await user.clear(input);
-    await user.type(input, 'Butterfly guard');
+    await user.type(input, "Butterfly guard");
     await act(async () => {
       jest.advanceTimersByTime(SAVE_DEBOUNCE_MS + 50);
     });
     const saved = [...(adapter as MemoryAdapter).saved.values()];
-    expect(saved.some((m) => m.name === 'Butterfly guard')).toBe(true);
+    expect(saved.some((m) => m.name === "Butterfly guard")).toBe(true);
     jest.useRealTimers();
   });
 
-  it('adds a step and edits its notes in the panel', async () => {
+  it("adds a step and edits its notes in the panel", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole('button', { name: 'Add step' }));
-    const panel = screen.getByRole('complementary', { name: 'Details' });
-    const title = within(panel).getByLabelText('Step name');
+    await userEvent.click(screen.getByRole("button", { name: "Add step" }));
+    const panel = screen.getByRole("complementary", { name: "Details" });
+    const title = within(panel).getByLabelText("Step name");
     await userEvent.clear(title);
-    await userEvent.type(title, 'Kimura');
-    await userEvent.type(within(panel).getByLabelText('Notes'), 'Figure-four grip');
-    expect(screen.getByRole('button', { name: 'Kimura' })).toHaveTextContent('Notes');
+    await userEvent.type(title, "Kimura");
+    await userEvent.type(
+      within(panel).getByLabelText("Notes"),
+      "Figure-four grip",
+    );
+    expect(screen.getByRole("button", { name: "Kimura" })).toHaveTextContent(
+      "Notes",
+    );
   });
 
-  it('selecting a step shows its notes and connections', async () => {
+  it("selecting a step shows its notes and connections", async () => {
     await renderApp();
-    clickStep('Triangle');
-    const panel = screen.getByRole('complementary', { name: 'Details' });
-    expect(within(panel).getByLabelText('Step name')).toHaveValue('Triangle');
-    expect(within(panel).getByText('Omoplata')).toBeInTheDocument();
+    clickStep("Triangle");
+    const panel = screen.getByRole("complementary", { name: "Details" });
+    expect(within(panel).getByLabelText("Step name")).toHaveValue("Triangle");
+    expect(within(panel).getByText("Omoplata")).toBeInTheDocument();
   });
 
-  it('connects two steps with tap-to-connect and labels the connection', async () => {
+  it("connects two steps with tap-to-connect and labels the connection", async () => {
     await renderApp();
-    clickStep('Mount');
-    await userEvent.click(screen.getByRole('button', { name: 'Connect to…' }));
-    expect(screen.getByText('Tap the step to connect to')).toBeInTheDocument();
-    clickStep('Armbar');
-    const panel = screen.getByRole('complementary', { name: 'Details' });
-    expect(within(panel).getByText('Connection')).toBeInTheDocument();
-    await userEvent.type(within(panel).getByLabelText('Connection label'), 'they push');
-    const canvas = screen.getByTestId('canvas');
-    expect(await within(canvas).findByText('they push')).toBeInTheDocument();
+    clickStep("Mount");
+    await userEvent.click(screen.getByRole("button", { name: "Connect to…" }));
+    expect(screen.getByText("Tap the step to connect to")).toBeInTheDocument();
+    clickStep("Armbar");
+    const panel = screen.getByRole("complementary", { name: "Details" });
+    expect(within(panel).getByText("Connection")).toBeInTheDocument();
+    await userEvent.type(
+      within(panel).getByLabelText("Connection label"),
+      "they push",
+    );
+    const canvas = screen.getByTestId("canvas");
+    expect(await within(canvas).findByText("they push")).toBeInTheDocument();
   });
 
-  it('deletes a step after confirmation and undoes it', async () => {
+  describe("deleting a connection", () => {
+    /** Connects Mount to Armbar, which also selects the new connection. */
+    const connectMountToArmbar = async () => {
+      clickStep("Mount");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Connect to…" }),
+      );
+      clickStep("Armbar");
+      return screen.getByRole("complementary", { name: "Details" });
+    };
+    const edges = () =>
+      screen.getByTestId("canvas").querySelectorAll("[data-edge]").length;
+
+    it("deletes straight away from the panel button, says so, and undoes it", async () => {
+      await renderApp();
+      const before = edges();
+      const panel = await connectMountToArmbar();
+      expect(edges()).toBeGreaterThan(before);
+
+      await userEvent.click(
+        within(panel).getByRole("button", { name: "Delete connection" }),
+      );
+      expect(edges()).toBe(before);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Connection deleted. Restore with Undo.",
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+      expect(edges()).toBeGreaterThan(before);
+    });
+
+    it("ignores canvas shortcuts while a dialog is open, and Escape only closes the dialog", async () => {
+      await renderApp();
+      const panel = await connectMountToArmbar();
+      const steps = () =>
+        screen.getByTestId("canvas").querySelectorAll("[data-node]").length;
+      const connections = edges();
+      const stepCount = steps();
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear map" }));
+      fireEvent.keyDown(window, { key: "Delete" });
+      fireEvent.keyDown(window, { key: "Backspace" });
+      fireEvent.keyDown(window, { key: "n" });
+      fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+      expect(edges()).toBe(connections);
+      expect(steps()).toBe(stepCount);
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(
+        within(panel).getByRole("button", { name: "Delete connection" }),
+      ).toBeInTheDocument();
+    });
+
+    it("still deletes instantly, with no prompt, on the Delete key", async () => {
+      await renderApp();
+      const before = edges();
+      await connectMountToArmbar();
+
+      fireEvent.keyDown(window, { key: "Delete" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(edges()).toBe(before);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Connection deleted. Restore with Undo.",
+      );
+    });
+  });
+
+  it("deletes a step after confirmation and undoes it", async () => {
     await renderApp();
-    clickStep('Omoplata');
-    await userEvent.click(screen.getByRole('button', { name: 'Delete step' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete step and its links' }));
-    expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(screen.getByRole('button', { name: 'Omoplata' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Redo' })).toBeEnabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
-    expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+    clickStep("Omoplata");
+    await userEvent.click(screen.getByRole("button", { name: "Delete step" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete step and its links" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Omoplata" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(
+      screen.getByRole("button", { name: "Omoplata" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect(
+      screen.queryByRole("button", { name: "Omoplata" }),
+    ).not.toBeInTheDocument();
   });
 
-  it('still opens the download modal, with JSON available, when the map is too big for one image', async () => {
+  it("still opens the download modal, with JSON available, when the map is too big for one image", async () => {
     mockRenderMapToPng.mockRejectedValue(new ExportTooLargeError());
     await renderApp();
-    await userEvent.click(screen.getByRole('button', { name: 'Download as image' }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Download as image" }),
+    );
 
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(/too far to export as one image.*split it into smaller maps.*download the JSON/);
-    expect(within(dialog).getByRole('button', { name: 'Download PNG' })).toBeDisabled();
-    expect(within(dialog).getByRole('button', { name: 'Download JSON' })).toBeEnabled();
-    expect(within(dialog).queryByRole('img')).not.toBeInTheDocument();
-    expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      /too far to export as one image.*split it into smaller maps.*download the JSON/,
+    );
+    expect(
+      within(dialog).getByRole("button", { name: "Download PNG" }),
+    ).toBeDisabled();
+    expect(
+      within(dialog).getByRole("button", { name: "Download JSON" }),
+    ).toBeEnabled();
+    expect(within(dialog).queryByRole("img")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: "Preparing download" }),
+    ).not.toBeInTheDocument();
   });
 
-  describe('floating undo/redo', () => {
+  describe("floating undo/redo", () => {
     const realMatchMedia = window.matchMedia;
     afterEach(() => {
       window.matchMedia = realMatchMedia;
     });
     const setPhone = (phone: boolean) => {
       window.matchMedia = ((query: string) => ({
-        matches: phone && query.includes('max-width'),
+        matches: phone && query.includes("max-width"),
         media: query,
         onchange: null,
         addEventListener: () => {},
@@ -130,100 +239,130 @@ describe('App', () => {
       })) as typeof window.matchMedia;
     };
 
-    it('is not rendered on larger screens', async () => {
+    it("is not rendered on larger screens", async () => {
       setPhone(false);
       await renderApp();
-      expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
     });
 
-    it('undoes and redoes from the floating buttons on a phone', async () => {
+    it("undoes and redoes from the floating buttons on a phone", async () => {
       setPhone(true);
       await renderApp();
       // The top bar's own (CSS-hidden) buttons come first; the floating pair is last.
-      const last = (name: string) => screen.getAllByRole('button', { name }).at(-1)!;
-      expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(2);
-      expect(last('Undo')).toBeDisabled();
+      const last = (name: string) =>
+        screen.getAllByRole("button", { name }).at(-1)!;
+      expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(2);
+      expect(last("Undo")).toBeDisabled();
 
-      clickStep('Omoplata');
-      await userEvent.click(screen.getByRole('button', { name: 'Delete step' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Delete step and its links' }));
-      expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+      clickStep("Omoplata");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Delete step" }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Delete step and its links" }),
+      );
+      expect(
+        screen.queryByRole("button", { name: "Omoplata" }),
+      ).not.toBeInTheDocument();
 
-      await userEvent.click(last('Undo'));
-      expect(screen.getByRole('button', { name: 'Omoplata' })).toBeInTheDocument();
-      await userEvent.click(last('Redo'));
-      expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+      await userEvent.click(last("Undo"));
+      expect(
+        screen.getByRole("button", { name: "Omoplata" }),
+      ).toBeInTheDocument();
+      await userEvent.click(last("Redo"));
+      expect(
+        screen.queryByRole("button", { name: "Omoplata" }),
+      ).not.toBeInTheDocument();
     });
   });
 
-  it('opens a Yes/No modal for a selected step on the Delete key, and No cancels', async () => {
+  it("opens a Yes/No modal for a selected step on the Delete key, and No cancels", async () => {
     await renderApp();
-    clickStep('Omoplata');
-    fireEvent.keyDown(window, { key: 'Delete' });
-    const dialog = screen.getByRole('dialog', { name: 'Delete step' });
-    expect(within(dialog).getByText('Delete this step and its links?')).toBeInTheDocument();
+    clickStep("Omoplata");
+    fireEvent.keyDown(window, { key: "Delete" });
+    const dialog = screen.getByRole("dialog", { name: "Delete step" });
+    expect(
+      within(dialog).getByText("Delete this step and its links?"),
+    ).toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'No' }));
-    expect(screen.queryByRole('dialog', { name: 'Delete step' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Omoplata' })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "No" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Delete step" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Omoplata" }),
+    ).toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: 'Delete' });
-    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
-    expect(screen.queryByRole('button', { name: 'Omoplata' })).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Delete" });
+    await userEvent.click(screen.getByRole("button", { name: "Yes" }));
+    expect(
+      screen.queryByRole("button", { name: "Omoplata" }),
+    ).not.toBeInTheDocument();
   });
 
-  it('starts on the safe choice in a confirmation, and hands focus back when it closes', async () => {
+  it("starts on the safe choice in a confirmation, and hands focus back when it closes", async () => {
     await renderApp();
-    const clear = screen.getByRole('button', { name: 'Clear map' });
+    const clear = screen.getByRole("button", { name: "Clear map" });
     await userEvent.click(clear);
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(clear).toHaveFocus();
   });
 
-  it('clears the map after confirmation and undoes it', async () => {
+  it("clears the map after confirmation and undoes it", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole('button', { name: 'Clear map' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
-    expect(screen.queryByRole('button', { name: 'Armbar' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Clear map' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(screen.getByRole('button', { name: 'Armbar' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear map" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear everything" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Armbar" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear map" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("button", { name: "Armbar" })).toBeInTheDocument();
   });
 
-  it('adds a media link to a step', async () => {
+  it("adds a media link to a step", async () => {
     await renderApp();
-    clickStep('Armbar');
-    await userEvent.type(screen.getByLabelText('Media link'), 'https://youtube.com/watch?v=x{Enter}');
-    expect(screen.getByRole('link', { name: /youtube\.com/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Armbar' })).toHaveTextContent('1 media');
+    clickStep("Armbar");
+    await userEvent.type(
+      screen.getByLabelText("Media link"),
+      "https://youtube.com/watch?v=x{Enter}",
+    );
+    expect(
+      screen.getByRole("link", { name: /youtube\.com/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Armbar" })).toHaveTextContent(
+      "1 media",
+    );
   });
 
-  it('creates a new empty map from the drawer', async () => {
+  it("creates a new empty map from the drawer", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole('button', { name: 'Your maps' }));
-    await userEvent.click(screen.getByRole('button', { name: 'New map' }));
-    expect(screen.getByLabelText('Map name')).toHaveValue('Untitled map');
-    expect(screen.getByText('Start your chain')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Your maps" }));
+    await userEvent.click(screen.getByRole("button", { name: "New map" }));
+    expect(screen.getByLabelText("Map name")).toHaveValue("Untitled map");
+    expect(screen.getByText("Start your chain")).toBeInTheDocument();
   });
 
-  it('blocks text selection only while a pointer is down on the canvas', async () => {
+  it("blocks text selection only while a pointer is down on the canvas", async () => {
     await renderApp();
-    const canvas = screen.getByTestId('canvas');
-    expect(canvas).not.toHaveAttribute('data-gesture');
+    const canvas = screen.getByTestId("canvas");
+    expect(canvas).not.toHaveAttribute("data-gesture");
     fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
-    expect(canvas).toHaveAttribute('data-gesture', 'true');
+    expect(canvas).toHaveAttribute("data-gesture", "true");
     fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
-    expect(canvas).not.toHaveAttribute('data-gesture');
+    expect(canvas).not.toHaveAttribute("data-gesture");
     fireEvent.pointerDown(canvas, { pointerId: 2, clientX: 5, clientY: 5 });
     fireEvent.pointerCancel(canvas, { pointerId: 2 });
-    expect(canvas).not.toHaveAttribute('data-gesture');
+    expect(canvas).not.toHaveAttribute("data-gesture");
   });
 
-  it('clears any text selection when the canvas is pressed, including Select All', async () => {
+  it("clears any text selection when the canvas is pressed, including Select All", async () => {
     await renderApp();
-    const canvas = screen.getByTestId('canvas');
+    const canvas = screen.getByTestId("canvas");
     const press = () => {
       fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
       fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 5, clientY: 5 });
@@ -241,48 +380,68 @@ describe('App', () => {
     press();
     expect(selection.rangeCount).toBe(0);
 
-    selection.selectAllChildren(screen.getByLabelText('Map name').parentElement!);
+    selection.selectAllChildren(
+      screen.getByLabelText("Map name").parentElement!,
+    );
     press();
     expect(selection.rangeCount).toBe(0);
   });
 
-  describe('download', () => {
+  describe("download", () => {
     beforeEach(() => {
-      URL.createObjectURL = jest.fn(() => 'blob:preview');
+      URL.createObjectURL = jest.fn(() => "blob:preview");
       URL.revokeObjectURL = jest.fn();
     });
 
-    it('shows a loading overlay while the image renders, then the download modal', async () => {
+    it("shows a loading overlay while the image renders, then the download modal", async () => {
       let finish!: (blob: Blob | null) => void;
-      mockRenderMapToPng.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      mockRenderMapToPng.mockReturnValue(
+        new Promise((resolve) => (finish = resolve)),
+      );
       await renderApp();
-      await userEvent.click(screen.getByRole('button', { name: 'Download as image' }));
+      await userEvent.click(
+        screen.getByRole("button", { name: "Download as image" }),
+      );
 
-      expect(await screen.findByRole('status', { name: 'Preparing download' })).toBeInTheDocument();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(
+        await screen.findByRole("status", { name: "Preparing download" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-      await act(async () => finish(new Blob(['png'], { type: 'image/png' })));
-      expect(await screen.findByRole('dialog')).toBeInTheDocument();
-      expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
+      await act(async () => finish(new Blob(["png"], { type: "image/png" })));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("status", { name: "Preparing download" }),
+      ).not.toBeInTheDocument();
     });
 
-    it('removes the overlay and opens the modal with JSON only when the browser cannot draw the image', async () => {
+    it("removes the overlay and opens the modal with JSON only when the browser cannot draw the image", async () => {
       mockRenderMapToPng.mockResolvedValue(null);
       await renderApp();
-      await userEvent.click(screen.getByRole('button', { name: 'Download as image' }));
+      await userEvent.click(
+        screen.getByRole("button", { name: "Download as image" }),
+      );
 
-      const dialog = await screen.findByRole('dialog');
-      expect(within(dialog).getByRole('alert')).toHaveTextContent("This browser couldn't draw the image.");
-      expect(within(dialog).getByRole('button', { name: 'Download PNG' })).toBeDisabled();
-      expect(within(dialog).getByRole('button', { name: 'Download JSON' })).toBeEnabled();
-      expect(screen.queryByRole('status', { name: 'Preparing download' })).not.toBeInTheDocument();
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "This browser couldn't draw the image.",
+      );
+      expect(
+        within(dialog).getByRole("button", { name: "Download PNG" }),
+      ).toBeDisabled();
+      expect(
+        within(dialog).getByRole("button", { name: "Download JSON" }),
+      ).toBeEnabled();
+      expect(
+        screen.queryByRole("status", { name: "Preparing download" }),
+      ).not.toBeInTheDocument();
     });
   });
 
-  it('adds a step on a double-click of the empty mat, but not on a step or connection', async () => {
+  it("adds a step on a double-click of the empty mat, but not on a step or connection", async () => {
     await renderApp();
-    const canvas = screen.getByTestId('canvas');
-    const steps = () => canvas.querySelectorAll('[data-node]').length;
+    const canvas = screen.getByTestId("canvas");
+    const steps = () => canvas.querySelectorAll("[data-node]").length;
     const before = steps();
     const press = (el: Element) => {
       fireEvent.pointerDown(el, { pointerId: 1, clientX: 40, clientY: 40 });
@@ -290,13 +449,13 @@ describe('App', () => {
     };
 
     // Browsers deliver the dblclick to the capturing canvas, not to the step that was pressed.
-    const card = screen.getByRole('button', { name: 'Armbar' });
+    const card = screen.getByRole("button", { name: "Armbar" });
     press(card);
     fireEvent.doubleClick(canvas, { clientX: 40, clientY: 40 });
     fireEvent.doubleClick(card);
     expect(steps()).toBe(before);
 
-    const edge = canvas.querySelector('[data-edge]')!;
+    const edge = canvas.querySelector("[data-edge]")!;
     press(edge);
     fireEvent.doubleClick(canvas, { clientX: 40, clientY: 40 });
     expect(steps()).toBe(before);
@@ -306,83 +465,145 @@ describe('App', () => {
     expect(steps()).toBe(before + 1);
   });
 
-  it('cancels native drags starting inside the canvas', async () => {
+  it("cancels native drags starting inside the canvas", async () => {
     await renderApp();
-    expect(fireEvent.dragStart(screen.getByTestId('canvas'))).toBe(false);
+    expect(fireEvent.dragStart(screen.getByTestId("canvas"))).toBe(false);
   });
 
-  it('imports a plan file as a new map', async () => {
+  it("imports a plan file as a new map", async () => {
     await renderApp();
-    const src = createMap('Half guard');
-    src.nodes = [createStep(0, 0, { title: 'Knee shield' })];
-    const file = new File([JSON.stringify(src)], 'half-guard.json', { type: 'application/json' });
-    await userEvent.click(screen.getByRole('button', { name: 'Your maps' }));
-    await userEvent.upload(screen.getByLabelText('Plan file'), file);
-    await waitFor(() => expect(screen.getByLabelText('Map name')).toHaveValue('Half guard'));
-    expect(screen.getByRole('button', { name: 'Knee shield' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Imported "Half guard"');
+    const src = createMap("Half guard");
+    src.nodes = [createStep(0, 0, { title: "Knee shield" })];
+    const file = new File([JSON.stringify(src)], "half-guard.json", {
+      type: "application/json",
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Your maps" }));
+    await userEvent.upload(screen.getByLabelText("Plan file"), file);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Map name")).toHaveValue("Half guard"),
+    );
+    expect(
+      screen.getByRole("button", { name: "Knee shield" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      'Imported "Half guard"',
+    );
   });
 
-  it('saves an imported plan once, straight away, before opening it', async () => {
+  it("saves an imported plan once, straight away, before opening it", async () => {
     class CountingAdapter extends MemoryAdapter {
       saves: string[] = [];
-      async save(map: Parameters<MemoryAdapter['save']>[0]) {
+      async save(map: Parameters<MemoryAdapter["save"]>[0]) {
         this.saves.push(map.name);
         return super.save(map);
       }
     }
     const adapter = new CountingAdapter();
     await renderApp(adapter);
-    const src = createMap('Half guard');
-    src.nodes = [createStep(0, 0, { title: 'Knee shield' })];
-    await userEvent.click(screen.getByRole('button', { name: 'Your maps' }));
-    await userEvent.upload(screen.getByLabelText('Plan file'), new File([JSON.stringify(src)], 'hg.json', { type: 'application/json' }));
-    await waitFor(() => expect(screen.getByLabelText('Map name')).toHaveValue('Half guard'));
-    expect([...adapter.saved.values()].some((m) => m.name === 'Half guard')).toBe(true);
+    const src = createMap("Half guard");
+    src.nodes = [createStep(0, 0, { title: "Knee shield" })];
+    await userEvent.click(screen.getByRole("button", { name: "Your maps" }));
+    await userEvent.upload(
+      screen.getByLabelText("Plan file"),
+      new File([JSON.stringify(src)], "hg.json", { type: "application/json" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Map name")).toHaveValue("Half guard"),
+    );
+    expect(
+      [...adapter.saved.values()].some((m) => m.name === "Half guard"),
+    ).toBe(true);
 
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 150));
+      await new Promise((resolve) =>
+        setTimeout(resolve, SAVE_DEBOUNCE_MS + 150),
+      );
     });
-    expect(adapter.saves.filter((n) => n === 'Half guard')).toHaveLength(1);
+    expect(adapter.saves.filter((n) => n === "Half guard")).toHaveLength(1);
   });
 
-  it('refuses an import that does not fit in storage, with advice, and adds nothing', async () => {
+  it("refuses an import that does not fit in storage, with advice, and adds nothing", async () => {
     class FullAdapter extends MemoryAdapter {
       async save(): Promise<void> {
-        throw new StorageFullError('full');
+        throw new StorageFullError("full");
       }
     }
     const adapter = new FullAdapter();
     await renderApp(adapter);
-    const src = createMap('Half guard');
-    src.nodes = [createStep(0, 0, { title: 'Knee shield' })];
-    await userEvent.click(screen.getByRole('button', { name: 'Your maps' }));
-    await userEvent.upload(screen.getByLabelText('Plan file'), new File([JSON.stringify(src)], 'hg.json', { type: 'application/json' }));
+    const src = createMap("Half guard");
+    src.nodes = [createStep(0, 0, { title: "Knee shield" })];
+    await userEvent.click(screen.getByRole("button", { name: "Your maps" }));
+    await userEvent.upload(
+      screen.getByLabelText("Plan file"),
+      new File([JSON.stringify(src)], "hg.json", { type: "application/json" }),
+    );
 
-    expect(await screen.findByText(/isn't enough room in this browser's storage.*Delete old maps or large images.*use links/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /isn't enough room in this browser's storage.*Delete old maps or large images.*use links/,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Imported "Half guard"/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Map name')).toHaveValue('Closed guard chain (example)');
-    expect(screen.queryByRole('button', { name: /Half guard/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Map name")).toHaveValue(
+      "Closed guard chain (example)",
+    );
+    expect(
+      screen.queryByRole("button", { name: /Half guard/ }),
+    ).not.toBeInTheDocument();
   });
 
-  it('shows advice when an import fails, and leaves the open map alone', async () => {
+  it("shows advice when an import fails, and leaves the open map alone", async () => {
     await renderApp();
     const user = userEvent.setup({ applyAccept: false });
-    const bad = JSON.parse(JSON.stringify(createMap('Bad')));
-    bad.nodes = [{ id: 'n1', x: 0, y: 0, title: 'Pic', category: 'guard', notes: '', media: [{ id: 'm', kind: 'url', type: 'link', name: 'x', url: 'javascript:alert(1)' }] }];
-    await user.click(screen.getByRole('button', { name: 'Your maps' }));
-    await user.upload(screen.getByLabelText('Plan file'), new File([JSON.stringify(bad)], 'bad.json', { type: 'application/json' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(/Step "Pic" has a link.*replace it with a regular link/);
-    expect(screen.getByLabelText('Map name')).toHaveValue('Closed guard chain (example)');
+    const bad = JSON.parse(JSON.stringify(createMap("Bad")));
+    bad.nodes = [
+      {
+        id: "n1",
+        x: 0,
+        y: 0,
+        title: "Pic",
+        category: "guard",
+        notes: "",
+        media: [
+          {
+            id: "m",
+            kind: "url",
+            type: "link",
+            name: "x",
+            url: "javascript:alert(1)",
+          },
+        ],
+      },
+    ];
+    await user.click(screen.getByRole("button", { name: "Your maps" }));
+    await user.upload(
+      screen.getByLabelText("Plan file"),
+      new File([JSON.stringify(bad)], "bad.json", { type: "application/json" }),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /Step "Pic" has a link.*replace it with a regular link/,
+    );
+    expect(screen.getByLabelText("Map name")).toHaveValue(
+      "Closed guard chain (example)",
+    );
 
-    await user.upload(screen.getByLabelText('Plan file'), new File(['hi'], 'notes.txt', { type: 'text/plain' }));
-    expect(await screen.findByText(/Only JSON files can be imported/)).toBeInTheDocument();
+    await user.upload(
+      screen.getByLabelText("Plan file"),
+      new File(["hi"], "notes.txt", { type: "text/plain" }),
+    );
+    expect(
+      await screen.findByText(/Only JSON files can be imported/),
+    ).toBeInTheDocument();
   });
 
-  it('switches theme from the top bar', async () => {
+  it("switches theme from the top bar", async () => {
     await renderApp();
     // jsdom's matchMedia stub reports no dark preference, so leaving "system" flips to the opposite side.
-    await userEvent.click(screen.getByRole('button', { name: /Theme: system/ }));
-    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'dark'));
+    await userEvent.click(
+      screen.getByRole("button", { name: /Theme: system/ }),
+    );
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute("data-theme", "dark"),
+    );
   });
 });

@@ -1,10 +1,10 @@
-import { useCallback } from 'react';
-import { createConnection, createStep } from '@/lib/mapFactory';
-import { canConnect } from '@/state/mapReducer';
-import { useEditor } from '@/state/EditorContext';
-import { useMapStore } from '@/state/MapStoreContext';
-import { useToast } from '@/state/ToastContext';
-import type { Step } from '@/types';
+import { useCallback } from "react";
+import { createConnection, createStep } from "@/lib/mapFactory";
+import { canConnect } from "@/state/mapReducer";
+import { useEditor } from "@/state/EditorContext";
+import { useMapStore } from "@/state/MapStoreContext";
+import { useToast } from "@/state/ToastContext";
+import type { Step } from "@/types";
 
 /** Higher-level edits that touch both the map and the editor state. */
 export function useMapActions() {
@@ -13,10 +13,10 @@ export function useMapActions() {
   const toast = useToast();
 
   const addStepAt = useCallback(
-    (x: number, y: number, patch?: Partial<Omit<Step, 'id'>>) => {
+    (x: number, y: number, patch?: Partial<Omit<Step, "id">>) => {
       const step = createStep(x, y, patch);
-      apply({ type: 'addStep', step });
-      select({ type: 'node', id: step.id });
+      apply({ type: "addStep", step });
+      select({ type: "node", id: step.id });
       return step;
     },
     [apply, select],
@@ -29,9 +29,12 @@ export function useMapActions() {
       if (!from || !map) return addStepAt(fallback.x, fallback.y);
       const branches = map.edges.filter((e) => e.from === from.id).length;
       const step = createStep(from.x + 260, from.y + branches * 130);
-      apply({ type: 'addStep', step });
-      apply({ type: 'connect', connection: createConnection(from.id, step.id) }, { key: `add:${step.id}` });
-      select({ type: 'node', id: step.id });
+      apply({ type: "addStep", step });
+      apply(
+        { type: "connect", connection: createConnection(from.id, step.id) },
+        { key: `add:${step.id}` },
+      );
+      select({ type: "node", id: step.id });
       return step;
     },
     [map, apply, select, addStepAt],
@@ -42,20 +45,20 @@ export function useMapActions() {
       setLinkFrom(null);
       if (!map || from === to) return;
       if (!canConnect(map, from, to)) {
-        toast('Those steps are already connected.');
+        toast("Those steps are already connected.");
         return;
       }
       const connection = createConnection(from, to);
-      apply({ type: 'connect', connection });
-      select({ type: 'edge', id: connection.id });
-      toast('Connected. Add the trigger that leads here.');
+      apply({ type: "connect", connection });
+      select({ type: "edge", id: connection.id });
+      toast("Connected. Add the trigger that leads here.");
     },
     [map, apply, select, setLinkFrom, toast],
   );
 
   const deleteStep = useCallback(
     (id: string) => {
-      apply({ type: 'deleteStep', id });
+      apply({ type: "deleteStep", id });
       setConfirmDelete(null);
       select(null);
     },
@@ -64,10 +67,11 @@ export function useMapActions() {
 
   const deleteConnection = useCallback(
     (id: string) => {
-      apply({ type: 'deleteConnection', id });
+      apply({ type: "deleteConnection", id });
       select(null);
+      toast("Connection deleted. Restore with Undo.");
     },
-    [apply, select],
+    [apply, select, toast],
   );
 
   return { addStepAt, addStepNear, connect, deleteStep, deleteConnection };

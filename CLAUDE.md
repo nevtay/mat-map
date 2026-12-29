@@ -74,6 +74,7 @@ Tests sit next to the code they cover (`*.test.ts(x)`). Import with the `@/` ali
 3. `MapStoreProvider` notices changed map objects (by reference) and saves each through the adapter after `SAVE_DEBOUNCE_MS`. Maps that disappear are removed.
 
 History modes passed to `apply`:
+
 - `'push'` (default): one undo step.
 - `{ key }`: consecutive edits with the same key merge (typing). Call `endGroup()` on blur.
 - `'skip'`: no undo step (viewport, mid-drag moves). A drag calls `checkpoint()` once on the first move.
@@ -104,7 +105,7 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 - `exportPng.ts` reads colours from CSS variables at export time, so the PNG matches the active theme. New visual elements on cards must also be drawn there.
 - PNG export draws at 2x, lowered by `exportScale` so the canvas stays under about 16 million pixels (iOS Safari's limit). A map too spread out for even 0.5x throws `ExportTooLargeError`. `App.exportImage` then opens the download modal with no image (`blob: null` plus the error text), PNG disabled and JSON still downloadable. The same happens if the browser can't draw the image.
 - The top bar hides Undo/Redo below 640px (`sm`), so `App` renders `FloatingHistory` there, switched with `useMediaQuery('(max-width: 639px)')` rather than CSS. That keeps a single "Undo" button in the DOM (tests query by name). To test the phone layout, override `window.matchMedia` (see the "floating undo/redo" tests in `App.test.tsx`).
-- `useKeyboardShortcuts` ignores keys while an input or textarea is focused (Escape blurs it).
+- `useKeyboardShortcuts` ignores keys while an input or textarea is focused (Escape blurs it), and ignores all of them while anything with `aria-modal="true"` is in the DOM. Only mount a `Modal` while it is open, and leave its Escape to `Modal`.
 - The local adapter keeps uploads inside localStorage, which is about 5 MB in total. Uploads are images only: files over 5 MB are rejected, the rest are resized to 1280px and re-encoded as JPEG to fit 1.5 MB. Video and PDF are links, not uploads. A real backend should implement `upload()` against object storage and return a `url` (and teach `importPlan.ts` to accept those hosted items).
 
 ## Extension points
