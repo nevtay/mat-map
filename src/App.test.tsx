@@ -457,6 +457,39 @@ describe("App", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("locks the app and its shortcuts while the image renders", async () => {
+      let finish!: (blob: Blob | null) => void;
+      mockRenderMapToPng.mockReturnValue(
+        new Promise((resolve) => (finish = resolve)),
+      );
+      await renderApp();
+      const canvas = screen.getByTestId("canvas");
+      const count = () => [
+        canvas.querySelectorAll("[data-node]").length,
+        canvas.querySelectorAll("[data-edge]").length,
+      ];
+      clickStep("Mount");
+      const before = count();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Download as image" }),
+      );
+      const overlay = await screen.findByRole("status", {
+        name: "Preparing download",
+      });
+
+      fireEvent.keyDown(window, { key: "n" });
+      fireEvent.keyDown(window, { key: "Delete" });
+      expect(count()).toEqual(before);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      // jsdom doesn't act on `inert`, so check the attribute covers the app but not the overlay.
+      expect(canvas.closest("[inert]")).not.toBeNull();
+      expect(overlay.closest("[inert]")).toBeNull();
+
+      await act(async () => finish(new Blob(["png"], { type: "image/png" })));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(canvas.closest("[inert]")).toBeNull();
+    });
+
     it("removes the overlay and opens the modal with JSON only when the browser cannot draw the image", async () => {
       mockRenderMapToPng.mockResolvedValue(null);
       await renderApp();

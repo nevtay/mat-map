@@ -23,15 +23,21 @@ const isDialogOpen = () => !!document.querySelector('[aria-modal="true"]');
 
 /**
  * Global shortcuts: Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, N, Delete/Backspace, Escape.
- * All are off while a dialog is open, so keys can't change the map behind it. `Modal` handles its own Escape.
+ * All are off while `disabled`, or while a dialog is open, so keys can't change the map behind it.
+ * `Modal` handles its own Escape.
  */
-export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
+export function useKeyboardShortcuts(
+  handlers: ShortcutHandlers,
+  disabled = false,
+) {
   const ref = useRef(handlers);
   ref.current = handlers;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isDialogOpen()) return;
+      if (disabledRef.current || isDialogOpen()) return;
       const h = ref.current;
       if (e.key === "Escape") {
         if (isTyping()) (document.activeElement as HTMLElement).blur();

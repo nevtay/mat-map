@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { MindMapCanvas } from "@/components/canvas/MindMapCanvas";
 import { MapDrawer } from "@/components/drawer/MapDrawer";
 import { ClearMapModal } from "@/components/layout/ClearMapModal";
@@ -9,6 +9,7 @@ import { FloatingHistory } from "@/components/layout/FloatingHistory";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
+import { useInert } from "@/hooks/useInert";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMapActions } from "@/hooks/useMapActions";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -38,6 +39,15 @@ export function App() {
     error?: string;
   } | null>(null);
   const [exporting, setExporting] = useState(false);
+  // While exporting, the app under the overlay is inert so it can't drift from the image being made.
+  const appRef = useInert<HTMLDivElement>(exporting);
+  // Inert drops focus, so put it back afterwards. The download modal then returns focus there on close.
+  const exportOpener = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (exporting) return;
+    exportOpener.current?.focus();
+    exportOpener.current = null;
+  }, [exporting]);
   // Below Tailwind's `sm` breakpoint, where the top bar hides undo/redo.
   const isPhone = useMediaQuery("(max-width: 639px)");
   const [confirmClear, setConfirmClear] = useState(false);
@@ -69,6 +79,7 @@ export function App() {
       toast("Add a step before downloading.");
       return;
     }
+    exportOpener.current = document.activeElement as HTMLElement | null;
     setExporting(true);
     try {
       // Let the loading overlay paint before the drawing work blocks the main thread.
@@ -97,27 +108,32 @@ export function App() {
     toast("Map cleared");
   };
 
-  useKeyboardShortcuts({
-    undo: store.undo,
-    redo: store.redo,
-    addStep,
-    deleteSelection: () => {
-      const s = editor.selection;
-      // Undo can remove the selected item and leave it selected, so check it's still on the map.
-      if (s?.type === "edge") {
-        if (store.map?.edges.some((e) => e.id === s.id)) deleteConnection(s.id);
-      } else if (s?.type === "node") {
-        if (store.map?.nodes.some((n) => n.id === s.id)) setDeleteStepId(s.id);
-      }
+  useKeyboardShortcuts(
+    {
+      undo: store.undo,
+      redo: store.redo,
+      addStep,
+      deleteSelection: () => {
+        const s = editor.selection;
+        // Undo can remove the selected item and leave it selected, so check it's still on the map.
+        if (s?.type === "edge") {
+          if (store.map?.edges.some((e) => e.id === s.id))
+            deleteConnection(s.id);
+        } else if (s?.type === "node") {
+          if (store.map?.nodes.some((n) => n.id === s.id))
+            setDeleteStepId(s.id);
+        }
+      },
+      escape: () => {
+        if (editor.linkFrom) editor.setLinkFrom(null);
+        else {
+          editor.select(null);
+          editor.setDrawerOpen(false);
+        }
+      },
     },
-    escape: () => {
-      if (editor.linkFrom) editor.setLinkFrom(null);
-      else {
-        editor.select(null);
-        editor.setDrawerOpen(false);
-      }
-    },
-  });
+    exporting,
+  );
 
   if (!store.loaded) {
     return (
@@ -133,40 +149,42 @@ export function App() {
 
   return (
     <div className="relative h-full w-full overflow-hidden font-body text-ink">
-      <MindMapCanvas viewport={viewport} sizes={sizes} onAddFirst={addStep} />
-      <TopBar
-        theme={theme}
-        resolvedTheme={resolved}
-        onCycleTheme={cycle}
-        onOpenDrawer={() => editor.setDrawerOpen(true)}
-        onAddStep={addStep}
-        onExport={exportImage}
-        onClearMap={() => setConfirmClear(true)}
-      />
-      <ZoomControls
-        zoom={viewport.vp.k}
-        onZoomIn={() => viewport.zoomBy(1.2)}
-        onZoomOut={() => viewport.zoomBy(1 / 1.2)}
-        onFit={viewport.fit}
-      />
-      {isPhone && (
-        <FloatingHistory
-          canUndo={store.canUndo}
-          canRedo={store.canRedo}
-          onUndo={store.undo}
-          onRedo={store.redo}
+      <div ref={appRef} className="h-full w-full">
+        <MindMapCanvas viewport={viewport} sizes={sizes} onAddFirst={addStep} />
+        <TopBar
+          theme={theme}
+          resolvedTheme={resolved}
+          onCycleTheme={cycle}
+          onOpenDrawer={() => editor.setDrawerOpen(true)}
+          onAddStep={addStep}
+          onExport={exportImage}
+          onClearMap={() => setConfirmClear(true)}
         />
-      )}
-      <DetailsPanel />
-      <MapDrawer onFocusName={focusName} />
-      {store.saveError && (
-        <p
-          role="alert"
-          className="absolute right-4 top-24 z-30 max-w-xs rounded-2xl bg-base px-4 py-2 text-sm text-danger shadow-nm"
-        >
-          {store.saveError}
-        </p>
-      )}
+        <ZoomControls
+          zoom={viewport.vp.k}
+          onZoomIn={() => viewport.zoomBy(1.2)}
+          onZoomOut={() => viewport.zoomBy(1 / 1.2)}
+          onFit={viewport.fit}
+        />
+        {isPhone && (
+          <FloatingHistory
+            canUndo={store.canUndo}
+            canRedo={store.canRedo}
+            onUndo={store.undo}
+            onRedo={store.redo}
+          />
+        )}
+        <DetailsPanel />
+        <MapDrawer onFocusName={focusName} />
+        {store.saveError && (
+          <p
+            role="alert"
+            className="absolute right-4 top-24 z-30 max-w-xs rounded-2xl bg-base px-4 py-2 text-sm text-danger shadow-nm"
+          >
+            {store.saveError}
+          </p>
+        )}
+      </div>
       {exported && store.map && (
         <ExportPreview
           blob={exported.blob}
