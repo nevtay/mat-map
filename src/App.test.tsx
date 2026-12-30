@@ -109,6 +109,20 @@ describe("App", () => {
     expect(await within(canvas).findByText("they push")).toBeInTheDocument();
   });
 
+  it("opens the image viewer over the whole app, not inside the details panel", async () => {
+    await renderApp();
+    clickStep("Mount");
+    const panel = screen.getByRole("complementary", { name: "Details" });
+    await userEvent.upload(
+      within(panel).getByTestId("file-input"),
+      new File(["x"], "grip.png", { type: "image/png" }),
+    );
+    await userEvent.click(
+      await within(panel).findByRole("button", { name: "View grip.png" }),
+    );
+    expect(panel).not.toContainElement(screen.getByRole("dialog"));
+  });
+
   describe("deleting a connection", () => {
     /** Connects Mount to Armbar, which also selects the new connection. */
     const connectMountToArmbar = async () => {
