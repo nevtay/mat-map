@@ -105,7 +105,7 @@ Importing plans (recipe 10) only accepts uploaded media as inline JPEG data URLs
 
 ## 6. Add a keyboard shortcut
 
-1. `src/hooks/useKeyboardShortcuts.ts`: add a handler to `ShortcutHandlers` and a branch in `onKey`. Shortcuts are ignored while typing.
+1. `src/hooks/useKeyboardShortcuts.ts`: add a handler to `ShortcutHandlers` and a branch in `onKey`. Shortcuts are ignored while typing, while a dialog is open and while a download is being prepared.
 2. `src/App.tsx`: pass the handler.
 3. Mention it in a `title` tooltip on the matching button (as with `Undo (Ctrl+Z)`).
 

@@ -41,7 +41,7 @@ npm run dev
 | `Esc`                                  | Cancel connecting, close panels                                                          |
 | Double-click the mat                   | Add a step there                                                                         |
 
-Shortcuts are off while a dialog is open; `Esc` closes the dialog.
+Shortcuts are off while a dialog is open (`Esc` closes it) and while a download is being prepared.
 
 ## Storage
 
