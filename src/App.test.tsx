@@ -163,6 +163,34 @@ describe("App", () => {
       ).toBeInTheDocument();
     });
 
+    it("does nothing on Delete after undo has removed the selected connection", async () => {
+      await renderApp();
+      const before = edges();
+      await connectMountToArmbar();
+      const connected = edges();
+
+      fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+      fireEvent.keyDown(window, { key: "Delete" });
+      expect(
+        screen.queryByText("Connection deleted. Restore with Undo."),
+      ).not.toBeInTheDocument();
+      expect(edges()).toBe(before);
+
+      fireEvent.keyDown(window, { key: "z", ctrlKey: true, shiftKey: true });
+      expect(edges()).toBe(connected);
+    });
+
+    it("does not open the delete prompt later for a step that undo has removed", async () => {
+      await renderApp();
+      await userEvent.click(screen.getByRole("button", { name: "Add step" }));
+      (document.activeElement as HTMLElement).blur();
+
+      fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+      fireEvent.keyDown(window, { key: "Delete" });
+      fireEvent.keyDown(window, { key: "z", ctrlKey: true, shiftKey: true });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
     it("still deletes instantly, with no prompt, on the Delete key", async () => {
       await renderApp();
       const before = edges();

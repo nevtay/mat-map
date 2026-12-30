@@ -103,8 +103,12 @@ export function App() {
     addStep,
     deleteSelection: () => {
       const s = editor.selection;
-      if (s?.type === "edge") deleteConnection(s.id);
-      else if (s?.type === "node") setDeleteStepId(s.id);
+      // Undo can remove the selected item and leave it selected, so check it's still on the map.
+      if (s?.type === "edge") {
+        if (store.map?.edges.some((e) => e.id === s.id)) deleteConnection(s.id);
+      } else if (s?.type === "node") {
+        if (store.map?.nodes.some((n) => n.id === s.id)) setDeleteStepId(s.id);
+      }
     },
     escape: () => {
       if (editor.linkFrom) editor.setLinkFrom(null);
@@ -123,7 +127,9 @@ export function App() {
     );
   }
 
-  const stepToDelete = deleteStepId ? store.map?.nodes.find((n) => n.id === deleteStepId) : undefined;
+  const stepToDelete = deleteStepId
+    ? store.map?.nodes.find((n) => n.id === deleteStepId)
+    : undefined;
 
   return (
     <div className="relative h-full w-full overflow-hidden font-body text-ink">
