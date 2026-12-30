@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { NeuButton } from "@/components/ui/NeuButton";
 import { Modal } from "./Modal";
 
@@ -21,10 +21,17 @@ export function ExportPreview({
   onDownloadJson: () => void;
   onClose: () => void;
 }) {
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
-  useEffect(() => () => {
-    if (url) URL.revokeObjectURL(url);
-  }, [url]);
+  // Made and freed in the same effect, so StrictMode's extra cleanup can't leave the image pointing at a dead address.
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blob) return;
+    const next = URL.createObjectURL(blob);
+    setUrl(next);
+    return () => {
+      URL.revokeObjectURL(next);
+      setUrl(null);
+    };
+  }, [blob]);
   return (
     <Modal label={`${name} image`} onClose={onClose}>
       <div className="flex max-h-full w-full max-w-3xl flex-col rounded-[28px] bg-base p-5 shadow-nm-lg">
@@ -60,17 +67,23 @@ export function ExportPreview({
             ✕
           </NeuButton>
         </div>
-        {url ? (
+        {blob ? (
           <div className="min-h-0 flex-1 overflow-auto rounded-2xl p-2 shadow-nm-in-sm">
-            <img
-              src={url}
-              alt={`Preview of ${name}`}
-              className="mx-auto block h-auto max-h-[60vh] w-auto max-w-full object-contain"
-            />
+            {url && (
+              <img
+                src={url}
+                alt={`Preview of ${name}`}
+                className="mx-auto block h-auto max-h-[60vh] w-auto max-w-full object-contain"
+              />
+            )}
           </div>
         ) : (
-          <p role="alert" className="rounded-2xl p-4 text-sm text-ink2 shadow-nm-in-sm">
-            {error ?? "The image isn't available."} You can still download the JSON file.
+          <p
+            role="alert"
+            className="rounded-2xl p-4 text-sm text-ink2 shadow-nm-in-sm"
+          >
+            {error ?? "The image isn't available."} You can still download the
+            JSON file.
           </p>
         )}
       </div>
