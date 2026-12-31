@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 const matchesNow = (query: string) => typeof matchMedia === 'function' && matchMedia(query).matches;
 
-/** Tracks a CSS media query, e.g. useMediaQuery('(max-width: 639px)'). */
+/** Tracks a CSS media query, e.g. useMediaQuery('(max-width: 767px)'). */
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => matchesNow(query));
   useEffect(() => {

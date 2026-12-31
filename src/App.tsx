@@ -9,6 +9,8 @@ import { FloatingHistory } from "@/components/layout/FloatingHistory";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
+import { NeuButton } from "@/components/ui/NeuButton";
+import { Icon } from "@/components/ui/Icon";
 import { useInert } from "@/hooks/useInert";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMapActions } from "@/hooks/useMapActions";
@@ -48,8 +50,8 @@ export function App() {
     exportOpener.current?.focus();
     exportOpener.current = null;
   }, [exporting]);
-  // Below Tailwind's `sm` breakpoint, where the top bar hides undo/redo.
-  const isPhone = useMediaQuery("(max-width: 639px)");
+  // Below Tailwind's `md` breakpoint, where the top bar hides undo/redo.
+  const isPhone = useMediaQuery("(max-width: 767px)");
   const [confirmClear, setConfirmClear] = useState(false);
   const [deleteStepId, setDeleteStepId] = useState<string | null>(null);
 
@@ -105,6 +107,8 @@ export function App() {
     store.apply({ type: "clear" });
     editor.select(null);
     setConfirmClear(false);
+    // On phones this was opened from the maps menu; close it so the empty mat shows.
+    editor.setDrawerOpen(false);
     toast("Map cleared");
   };
 
@@ -159,6 +163,7 @@ export function App() {
           onAddStep={addStep}
           onExport={exportImage}
           onClearMap={() => setConfirmClear(true)}
+          compact={isPhone}
         />
         <ZoomControls
           zoom={viewport.vp.k}
@@ -175,7 +180,33 @@ export function App() {
           />
         )}
         <DetailsPanel />
-        <MapDrawer onFocusName={focusName} />
+        <MapDrawer
+          onFocusName={focusName}
+          tools={
+            isPhone && (
+              <>
+                <NeuButton
+                  variant="pill"
+                  className="flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-semibold"
+                  onClick={cycle}
+                  aria-label={`Theme: ${theme} (currently ${resolved}). Click to change`}
+                >
+                  <Icon name={resolved === "dark" ? "moon" : "sun"} />
+                  Theme
+                </NeuButton>
+                <NeuButton
+                  variant="pill-muted"
+                  className="flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-semibold"
+                  onClick={() => setConfirmClear(true)}
+                  disabled={!store.map?.nodes.length}
+                >
+                  <Icon name="trash" />
+                  Clear map
+                </NeuButton>
+              </>
+            )
+          }
+        />
         {store.saveError && (
           <p
             role="alert"

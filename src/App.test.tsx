@@ -287,6 +287,28 @@ describe("App", () => {
       expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
     });
 
+    it("moves Clear map and the theme toggle into the maps menu on a phone", async () => {
+      setPhone(true);
+      await renderApp();
+      const bar = within(screen.getByRole("banner"));
+      expect(bar.queryByRole("button", { name: "Clear map" })).toBeNull();
+      expect(bar.queryByRole("button", { name: /^Theme:/ })).toBeNull();
+
+      await userEvent.click(bar.getByRole("button", { name: "Your maps" }));
+      const drawer = screen.getByRole("complementary", { name: "Your maps" });
+      expect(
+        within(drawer).getByRole("button", { name: /^Theme:/ }),
+      ).toBeInTheDocument();
+      await userEvent.click(
+        within(drawer).getByRole("button", { name: "Clear map" }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Clear everything" }),
+      );
+      expect(screen.queryByRole("button", { name: "Armbar" })).toBeNull();
+      expect(drawer).toHaveAttribute("aria-hidden", "true");
+    });
+
     it("undoes and redoes from the floating buttons on a phone", async () => {
       setPhone(true);
       await renderApp();
