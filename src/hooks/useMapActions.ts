@@ -45,13 +45,13 @@ export function useMapActions() {
       setLinkFrom(null);
       if (!map || from === to) return;
       if (!canConnect(map, from, to)) {
-        toast("Those steps are already connected.");
+        toast("Those steps are already connected.", { tone: "error" });
         return;
       }
       const connection = createConnection(from, to);
       apply({ type: "connect", connection });
       select({ type: "edge", id: connection.id });
-      toast("Connected. Add the trigger that leads here.");
+      toast("Connected. Add the trigger that leads here.", { tone: "success" });
     },
     [map, apply, select, setLinkFrom, toast],
   );
@@ -69,7 +69,7 @@ export function useMapActions() {
     (id: string) => {
       apply({ type: "deleteConnection", id });
       select(null);
-      toast("Connection deleted. Restore with Undo.");
+      toast("Connection deleted. Restore with Undo.", { tone: "success" });
     },
     [apply, select, toast],
   );

@@ -78,7 +78,7 @@ export function App() {
     const map = store.map;
     if (exporting) return;
     if (!map?.nodes.length) {
-      toast("Add a step before downloading.");
+      toast("Add a step before downloading.", { tone: "error" });
       return;
     }
     exportOpener.current = document.activeElement as HTMLElement | null;
@@ -109,7 +109,7 @@ export function App() {
     setConfirmClear(false);
     // On phones this was opened from the maps menu; close it so the empty mat shows.
     editor.setDrawerOpen(false);
-    toast("Map cleared");
+    toast("Map cleared", { tone: "success" });
   };
 
   useKeyboardShortcuts(

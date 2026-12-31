@@ -29,7 +29,7 @@ export function MapDrawer({
 
   const importFile = async (file: File) => {
     const failed = (message: string) =>
-      toast(message, { duration: LONG_TOAST_MS });
+      toast(message, { duration: LONG_TOAST_MS, tone: "error" });
     let imported;
     try {
       imported = await importPlanFile(file);
@@ -53,7 +53,7 @@ export function MapDrawer({
     }
     select(null);
     close();
-    toast(`Imported "${imported.name}"`);
+    toast(`Imported "${imported.name}"`, { tone: "success" });
   };
 
   return (
@@ -152,12 +152,12 @@ export function MapDrawer({
               }}
               onDuplicate={() => {
                 store.duplicateMap(m.id);
-                toast("Duplicated");
+                toast("Duplicated", { tone: "success" });
               }}
               onDelete={() => {
                 store.deleteMap(m.id);
                 select(null);
-                toast("Map deleted");
+                toast("Map deleted", { tone: "success" });
               }}
             />
           ))}

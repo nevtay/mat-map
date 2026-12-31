@@ -123,6 +123,24 @@ describe("App", () => {
     expect(panel).not.toContainElement(screen.getByRole("dialog"));
   });
 
+  it("marks messages green when something worked and red when it did not", async () => {
+    await renderApp();
+    clickStep("Mount");
+    const panel = screen.getByRole("complementary", { name: "Details" });
+    await userEvent.type(
+      within(panel).getByLabelText("Media link"),
+      "not a link{Enter}",
+    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-tone", "error");
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear map" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear everything" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Map cleared");
+    expect(screen.getByRole("status")).toHaveAttribute("data-tone", "success");
+  });
+
   describe("deleting a connection", () => {
     /** Connects Mount to Armbar, which also selects the new connection. */
     const connectMountToArmbar = async () => {
