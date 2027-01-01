@@ -187,6 +187,15 @@ export function App() {
               <>
                 <NeuButton
                   variant="pill"
+                  className="flex w-full items-center justify-center gap-2 py-2.5 text-sm font-semibold"
+                  onClick={exportImage}
+                  aria-label="Download as image"
+                >
+                  <Icon name="download" />
+                  Download
+                </NeuButton>
+                <NeuButton
+                  variant="pill"
                   className="flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-semibold"
                   onClick={cycle}
                   aria-label={`Theme: ${theme} (currently ${resolved}). Click to change`}

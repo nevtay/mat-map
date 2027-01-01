@@ -162,7 +162,9 @@ export function MapDrawer({
             />
           ))}
         </ul>
-        {tools && <div className="flex gap-3 px-5 pb-3 pt-2">{tools}</div>}
+        {tools && (
+          <div className="flex flex-wrap gap-3 px-5 pb-3 pt-2">{tools}</div>
+        )}
         <p className="px-5 pb-5 text-[11px] text-ink3">
           {store.adapter.description}
         </p>

@@ -2,6 +2,7 @@ import { useMapStore, type SaveStatus } from "@/state/MapStoreContext";
 import type { ThemeChoice } from "@/hooks/useTheme";
 import { Icon } from "@/components/ui/Icon";
 import { NeuButton } from "@/components/ui/NeuButton";
+import { Wordmark } from "@/components/ui/Wordmark";
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
   idle: "",
@@ -21,7 +22,7 @@ interface Props {
   onAddStep: () => void;
   onExport: () => void;
   onClearMap: () => void;
-  /** Phones: Clear map and the theme toggle live in the maps menu, leaving room for the map name. */
+  /** Phones: Download, Clear map and the theme toggle live in the maps menu, leaving room for the map name. */
   compact: boolean;
 }
 
@@ -43,7 +44,7 @@ export function TopBar({
       className="gutter pointer-events-none absolute inset-x-0 top-0 z-30"
       style={{ paddingTop: "calc(12px + env(safe-area-inset-top, 0px))" }}
     >
-      <div className="pointer-events-auto flex items-center gap-2 rounded-[22px] bg-base px-2 py-2 shadow-nm sm:gap-3 sm:px-3">
+      <div className="mm-bar pointer-events-auto flex items-center gap-2 rounded-[22px] bg-base px-2 py-2 shadow-nm sm:gap-3 sm:px-3">
         <NeuButton
           className="h-9 w-9 shrink-0 sm:h-10 sm:w-10"
           onClick={onOpenDrawer}
@@ -53,11 +54,11 @@ export function TopBar({
           <Icon name="menu" />
         </NeuButton>
 
+        <Wordmark stacked className="h-[26px] w-auto shrink-0 md:hidden" />
+
         <div className="hidden shrink-0 flex-col leading-none md:flex">
-          <span className="display text-xl font-extrabold uppercase tracking-wide">
-            Mat<span className="text-accent">Map</span>
-          </span>
-          <span className="label mt-0.5" style={{ fontSize: 9 }}>
+          <Wordmark className="h-4 w-auto self-start" />
+          <span className="label mt-1.5" style={{ fontSize: 9 }}>
             BJJ game planner
           </span>
         </div>
@@ -77,7 +78,7 @@ export function TopBar({
               if (map && !map.name.trim()) renameMap(map.id, "Untitled map");
             }}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className="display w-full min-w-0 rounded-2xl bg-transparent px-2.5 py-1 text-xl font-bold uppercase tracking-wide shadow-nm-in-sm outline-none placeholder:text-ink3 focus:shadow-nm-in sm:px-3 sm:py-1.5 sm:text-2xl lg:text-[28px]"
+            className="display w-full min-w-0 rounded-2xl bg-transparent px-2.5 py-1 text-lg font-bold uppercase tracking-wide shadow-nm-in-sm outline-none placeholder:text-ink3 focus:shadow-nm-in md:px-3 md:py-1.5 md:text-2xl lg:text-[28px]"
           />
         </div>
 
@@ -117,19 +118,21 @@ export function TopBar({
             <Icon name="trash" />
           </NeuButton>
         )}
-        <NeuButton
-          className="h-9 shrink-0 px-2.5 sm:h-10 sm:px-3"
-          onClick={onExport}
-          aria-label="Download as image"
-          title="Download as image"
-        >
-          <span className="flex items-center gap-2">
-            <Icon name="download" />
-            <span className="hidden text-sm font-semibold lg:inline">
-              Download
+        {!compact && (
+          <NeuButton
+            className="h-9 shrink-0 px-2.5 sm:h-10 sm:px-3"
+            onClick={onExport}
+            aria-label="Download as image"
+            title="Download as image"
+          >
+            <span className="flex items-center gap-2">
+              <Icon name="download" />
+              <span className="hidden text-sm font-semibold lg:inline">
+                Download
+              </span>
             </span>
-          </span>
-        </NeuButton>
+          </NeuButton>
+        )}
         {!compact && (
           <NeuButton
             className="h-9 shrink-0 px-2.5 sm:h-10 sm:px-3"

@@ -17,6 +17,11 @@
   --edge: #8c819a;
   --danger: #a3293b;
   --success: #2f7d4f;
+  --bar: #55427d;
+  --bar-hi: #665294;
+  --bar-lo: #3b2d59;
+  --bar-ink3: #d3cae4;
+  --bar-drop: #bfb8cb;
   --primary-a: #6a2ba8;
   --primary-b: #1a1020;
   --on-primary: #ffffff;
@@ -55,6 +60,11 @@
     --edge: #6f657b;
     --danger: #e36c7d;
     --success: #62c48a;
+    --bar: #302842;
+    --bar-hi: #3e3453;
+    --bar-lo: #15111d;
+    --bar-ink3: #a79db9;
+    --bar-drop: #15111d;
     --primary-a: #7b44bf;
     --primary-b: #1f1229;
     --grid: rgba(174, 130, 234, 0.07);
@@ -75,6 +85,11 @@
   --edge: #6f657b;
   --danger: #e36c7d;
   --success: #62c48a;
+  --bar: #302842;
+  --bar-hi: #3e3453;
+  --bar-lo: #15111d;
+  --bar-ink3: #a79db9;
+  --bar-drop: #15111d;
   --primary-a: #7b44bf;
   --primary-b: #1f1229;
   --grid: rgba(174, 130, 234, 0.07);
@@ -96,6 +111,56 @@ body {
 }
 
 @layer components {
+  /* The top bar is purple in both themes (lighter in light mode) with light text, so it restates every colour
+     its contents use. The shadows are restated too, because their colours were already resolved on :root. */
+  .mm-bar {
+    --base: var(--bar);
+    --hi: var(--bar-hi);
+    --lo: var(--bar-lo);
+    --ink: #efebf4;
+    --ink-2: #bbb3c6;
+    --ink-3: var(--bar-ink3);
+    --accent: #ae82ea;
+    --primary-a: #7b44bf;
+    --primary-b: #1f1229;
+    --nm-out: 7px 7px 16px var(--bar-drop);
+    --nm-out-sm: 4px 4px 9px var(--lo), -4px -4px 9px var(--hi);
+    --nm-in: inset 5px 5px 11px var(--lo), inset -5px -5px 11px var(--hi);
+    --nm-in-sm: inset 3px 3px 6px var(--lo), inset -3px -3px 6px var(--hi);
+    --primary-shadow: 5px 5px 12px var(--lo), -5px -5px 12px var(--hi);
+    color: var(--ink);
+    color-scheme: dark;
+  }
+  /* Floating controls share the bar's purple in light mode only; in dark mode they keep the page's surface. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .mm-float {
+      --bar: #1e1b23;
+      --bar-hi: #2a2631;
+      --bar-lo: #110f15;
+      --bar-ink3: #887f94;
+      --nm-out: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi);
+    }
+  }
+  :root[data-theme="dark"] .mm-float {
+    --bar: #1e1b23;
+    --bar-hi: #2a2631;
+    --bar-lo: #110f15;
+    --bar-ink3: #887f94;
+    --nm-out: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi);
+  }
+  /* Adult belt colours, as used in the wordmark and public/logo.svg. The same in both themes. */
+  .belt-black {
+    fill: #000000;
+  }
+  .belt-brown {
+    fill: #b07a45;
+  }
+  .belt-purple {
+    fill: #9a6fd0;
+  }
+  .belt-blue {
+    fill: #4169e1;
+  }
   .gutter {
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));

@@ -57,7 +57,7 @@ src/
     localStorageAdapter.ts  default: one localStorage key, uploads inlined as data URLs
   hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert, useMediaQuery
   components/
-    ui/                  NeuButton, Icon, Section (primitives)
+    ui/                  NeuButton, Icon, Section, Wordmark (primitives)
     layout/              TopBar, ZoomControls, FloatingHistory, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
     canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint
     drawer/              MapDrawer (incl. Import plan), MapListItem
@@ -84,6 +84,7 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 ## Conventions
 
 - **Styling:** Tailwind utilities using the token colours (`bg-base`, `text-ink2`, `text-accent`, `shadow-nm`, `shadow-nm-in-sm`). Never hard-code a hex colour in a component. Add a token to all three blocks in `index.css` (`:root`, the dark media query, `[data-theme='dark']`) and, if needed, to `tailwind.config.ts`.
+- **Top bar:** purple with light text in both themes (the `--bar*` tokens; lighter in light mode). The zoom and floating undo/redo controls (`mm-bar mm-float`) match it in light mode only. `.mm-bar` in `index.css` overrides the tokens for everything inside it, so add any new token its contents use there too.
 - **Neumorphism:** raised = `shadow-nm*`, pressed/inputs = `shadow-nm-in*`, buttons get `nm-press`. Primary actions use `.btn-primary` (purple → black gradient).
 - **Typography:** headings use `.display` (Big Shoulders Display, uppercase). Labels use `.label` (IBM Plex Mono, uppercase, tracked). Body text is Figtree.
 - **Canvas:** step cards are absolutely positioned at their centre (`x`, `y` in world coordinates) inside a transformed layer. Pointer logic is delegated through `data-node`, `data-handle`, `data-edge`, `data-elabel` (a connection's trigger label/waypoint dot, draggable to bend its curve) and `data-overlay` attributes in `MindMapCanvas`. Keep those attributes when restyling.
@@ -105,7 +106,7 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 - Download first draws the PNG (the slow part: PNG encoding), so `App.exportImage` shows `ExportingOverlay` and waits a frame so it can paint. The overlay fades in after 100ms (`.mm-delayed-fade`) so quick exports don't flash. While `exporting`, everything under the overlay is `inert` and shortcuts are off, so the map can't change between the PNG and a JSON download. Put new app UI inside that wrapper. Keep all of this if you change the export flow.
 - `exportPng.ts` reads colours from CSS variables at export time, so the PNG matches the active theme. New visual elements on cards must also be drawn there.
 - PNG export draws at 2x, lowered by `exportScale` so the canvas stays under about 16 million pixels (iOS Safari's limit). A map too spread out for even 0.5x throws `ExportTooLargeError`. `App.exportImage` then opens the download modal with no image (`blob: null` plus the error text), PNG disabled and JSON still downloadable. The same happens if the browser can't draw the image.
-- The top bar hides Undo/Redo below 768px (`md`), so `App` renders `FloatingHistory` there, switched with `useMediaQuery('(max-width: 767px)')` rather than CSS. That keeps a single "Undo" button in the DOM (tests query by name). The same `isPhone` check moves Clear map and the theme toggle from the top bar into the maps drawer, to leave room for the map name. To test the phone layout, override `window.matchMedia` (see the "floating undo/redo" tests in `App.test.tsx`).
+- The top bar hides Undo/Redo below 768px (`md`), so `App` renders `FloatingHistory` there, switched with `useMediaQuery('(max-width: 767px)')` rather than CSS. That keeps a single "Undo" button in the DOM (tests query by name). The same `isPhone` check moves Download, Clear map and the theme toggle from the top bar into the maps drawer, to leave room for the map name. To test the phone layout, override `window.matchMedia` (see the "floating undo/redo" tests in `App.test.tsx`).
 - `useKeyboardShortcuts` ignores keys while an input or textarea is focused (Escape blurs it), and ignores all of them while its `disabled` argument is true (an export is running) or anything with `aria-modal="true"` is in the DOM. Only mount a `Modal` while it is open, and leave its Escape to `Modal`.
 - The local adapter keeps uploads inside localStorage, which is about 5 MB in total. Uploads are images only: files over 5 MB are rejected, the rest are resized to 1280px and re-encoded as JPEG to fit 1.5 MB. Video and PDF are links, not uploads. A real backend should implement `upload()` against object storage and return a `url` (and teach `importPlan.ts` to accept those hosted items).
 

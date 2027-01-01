@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mat Map">
+  <circle cx="32" cy="32" r="32" fill="#5b2391"/>
+  <path fill="#ffffff" d="M8 46V18h6l5.5 12L25 18h6v28h-6V30l-3.5 9h-4L14 30v16z"/>
+  <path fill="#ffffff" d="M33 46V18h6l5.5 12L50 18v12l-3.5 9h-4L39 30v16z"/>
+  <!-- The right-hand bar of the second M, in belt colours. -->
+  <g>
+    <rect x="50" y="18" width="6" height="7" fill="#000000"/><!-- black -->
+    <rect x="50" y="25" width="6" height="7" fill="#b07a45"/><!-- brown -->
+    <rect x="50" y="32" width="6" height="7" fill="#9a6fd0"/><!-- purple -->
+    <rect x="50" y="39" width="6" height="7" fill="#4169e1"/><!-- blue -->
+  </g>
+</svg>

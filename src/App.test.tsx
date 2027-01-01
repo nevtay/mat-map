@@ -327,6 +327,25 @@ describe("App", () => {
       expect(drawer).toHaveAttribute("aria-hidden", "true");
     });
 
+    it("downloads from the maps menu on a phone", async () => {
+      setPhone(true);
+      URL.createObjectURL = jest.fn(() => "blob:preview");
+      URL.revokeObjectURL = jest.fn();
+      mockRenderMapToPng.mockResolvedValue(new Blob(["png"]));
+      await renderApp();
+      const bar = within(screen.getByRole("banner"));
+      expect(
+        bar.queryByRole("button", { name: "Download as image" }),
+      ).toBeNull();
+
+      await userEvent.click(bar.getByRole("button", { name: "Your maps" }));
+      const drawer = screen.getByRole("complementary", { name: "Your maps" });
+      await userEvent.click(
+        within(drawer).getByRole("button", { name: "Download as image" }),
+      );
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    });
+
     it("undoes and redoes from the floating buttons on a phone", async () => {
       setPhone(true);
       await renderApp();
