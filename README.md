@@ -48,6 +48,14 @@ npm run dev
 
 Shortcuts are off while a dialog is open (`Esc` closes it) and while a download is being prepared.
 
+## Build a map with Claude Code
+
+The repo includes a `mat-map` skill that turns a YouTube link, a transcript or a chat about your game into a file you can load with **Import plan**. Clone the repo, run `npm install`, open the folder in Claude Code, then type `/mat-map` or ask it to "map this video: <link>".
+
+YouTube links need Python and either `youtube-transcript-api` or `yt-dlp`. The agent asks before installing one. Files it makes go in `maps/`, which git ignores.
+
+The instructions live in `.claude/skills/mat-map/`.
+
 ## Storage
 
 Maps are saved in the browser's localStorage by default. To use a backend, implement `StorageAdapter` (`src/storage/StorageAdapter.ts`) and pass it to `<AppProviders adapter={...}>`. See `Skills.md` § 5.
