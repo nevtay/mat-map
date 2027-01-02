@@ -15,7 +15,7 @@ export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 export const LONG_TOAST_MS = 10000;
 
 export const STORAGE_KEYS = {
-  maps: 'matmap.maps.v1',
-  lastMap: 'matmap.last',
-  theme: 'matmap.theme',
+  maps: "matmap.maps.v1",
+  lastMap: "matmap.last",
+  theme: "matmap.theme",
 } as const;

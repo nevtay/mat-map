@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { DEFAULT_NODE_SIZE } from '@/config/constants';
-import type { Size } from '@/types';
+import { useCallback, useMemo, useRef, useState } from "react";
+import { DEFAULT_NODE_SIZE } from "@/config/constants";
+import type { Size } from "@/types";
 
 export interface NodeSizes {
   sizeOf: (id: string) => Size;
@@ -14,7 +14,10 @@ export function useNodeSizes(): NodeSizes {
   const sizes = useRef(new Map<string, Size>());
   const [version, setVersion] = useState(0);
 
-  const sizeOf = useCallback((id: string) => sizes.current.get(id) ?? DEFAULT_NODE_SIZE, []);
+  const sizeOf = useCallback(
+    (id: string) => sizes.current.get(id) ?? DEFAULT_NODE_SIZE,
+    [],
+  );
   const report = useCallback((id: string, w: number, h: number) => {
     if (!w || !h) return; // not laid out (e.g. jsdom)
     const prev = sizes.current.get(id);
@@ -23,5 +26,8 @@ export function useNodeSizes(): NodeSizes {
     setVersion((v) => v + 1);
   }, []);
 
-  return useMemo(() => ({ sizeOf, report, version }), [sizeOf, report, version]);
+  return useMemo(
+    () => ({ sizeOf, report, version }),
+    [sizeOf, report, version],
+  );
 }

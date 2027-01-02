@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { mapBounds } from '@/lib/geometry';
-import { fitViewport, zoomAround } from '@/lib/viewport';
-import type { MapAction } from '@/state/mapReducer';
-import type { HistoryMode } from '@/state/libraryReducer';
-import type { MindMap, Size, Viewport } from '@/types';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { mapBounds } from "@/lib/geometry";
+import { fitViewport, zoomAround } from "@/lib/viewport";
+import type { MapAction } from "@/state/mapReducer";
+import type { HistoryMode } from "@/state/libraryReducer";
+import type { MindMap, Size, Viewport } from "@/types";
 
 const DEFAULT_VP: Viewport = { x: 0, y: 0, k: 1 };
 
@@ -37,12 +43,18 @@ export function useViewport(
 
   const persistSoon = useCallback(() => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => apply({ type: 'setViewport', vp: vpRef.current }, 'skip'), 800);
+    timer.current = setTimeout(
+      () => apply({ type: "setViewport", vp: vpRef.current }, "skip"),
+      800,
+    );
   }, [apply]);
 
   const stageSize = () => {
     const r = stageRef.current?.getBoundingClientRect();
-    return { w: r?.width || window.innerWidth, h: r?.height || window.innerHeight };
+    return {
+      w: r?.width || window.innerWidth,
+      h: r?.height || window.innerHeight,
+    };
   };
 
   const fit = useCallback(() => {
@@ -54,7 +66,13 @@ export function useViewport(
   const zoomBy = useCallback(
     (factor: number, at?: { x: number; y: number }) => {
       const { w, h } = stageSize();
-      setVp(zoomAround(vpRef.current, vpRef.current.k * factor, at ?? { x: w / 2, y: h / 2 }));
+      setVp(
+        zoomAround(
+          vpRef.current,
+          vpRef.current.k * factor,
+          at ?? { x: w / 2, y: h / 2 },
+        ),
+      );
       persistSoon();
     },
     [setVp, persistSoon],

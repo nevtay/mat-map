@@ -1,7 +1,7 @@
-import { getCategory } from '@/config/categories';
-import type { MindMap, Size } from '@/types';
-import { cssVar, resolveColor } from './cssVar';
-import { edgeGeometry, mapBounds } from './geometry';
+import { getCategory } from "@/config/categories";
+import type { MindMap, Size } from "@/types";
+import { cssVar, resolveColor } from "./cssVar";
+import { edgeGeometry, mapBounds } from "./geometry";
 
 interface Palette {
   base: string;
@@ -14,13 +14,13 @@ interface Palette {
 }
 
 const readPalette = (): Palette => ({
-  base: cssVar('--base'),
-  hi: cssVar('--hi'),
-  lo: cssVar('--lo'),
-  ink: cssVar('--ink'),
-  ink2: cssVar('--ink-2'),
-  ink3: cssVar('--ink-3'),
-  edge: cssVar('--edge'),
+  base: cssVar("--base"),
+  hi: cssVar("--hi"),
+  lo: cssVar("--lo"),
+  ink: cssVar("--ink"),
+  ink2: cssVar("--ink-2"),
+  ink3: cssVar("--ink-3"),
+  edge: cssVar("--edge"),
 });
 
 /** Browsers refuse canvases past some size (iOS Safari: about 16.7 million pixels), so stay under this. */
@@ -31,7 +31,9 @@ const MIN_EXPORT_SCALE = 0.5;
 
 export class ExportTooLargeError extends Error {
   constructor() {
-    super('This map spreads too far to export as one image. Move some steps closer together or split it into smaller maps.');
+    super(
+      "This map spreads too far to export as one image. Move some steps closer together or split it into smaller maps.",
+    );
   }
 }
 
@@ -39,8 +41,16 @@ export class ExportTooLargeError extends Error {
  * The sharpest scale (up to `preferred`) at which a width × height map still fits the canvas limits.
  * Null when even the minimum scale doesn't fit.
  */
-export function exportScale(width: number, height: number, preferred = 2): number | null {
-  const fit = Math.min(preferred, Math.sqrt(MAX_CANVAS_PIXELS / (width * height)), MAX_CANVAS_SIDE / Math.max(width, height));
+export function exportScale(
+  width: number,
+  height: number,
+  preferred = 2,
+): number | null {
+  const fit = Math.min(
+    preferred,
+    Math.sqrt(MAX_CANVAS_PIXELS / (width * height)),
+    MAX_CANVAS_SIDE / Math.max(width, height),
+  );
   return fit >= MIN_EXPORT_SCALE ? fit : null;
 }
 
@@ -49,7 +59,11 @@ export function exportScale(width: number, height: number, preferred = 2): numbe
  * (lowered for very large maps; see exportScale).
  * Resolves null for an empty map. Throws ExportTooLargeError when the map is too big for any readable image.
  */
-export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size, preferredScale = 2): Promise<Blob | null> {
+export async function renderMapToPng(
+  map: MindMap,
+  sizeOf: (id: string) => Size,
+  preferredScale = 2,
+): Promise<Blob | null> {
   const nodeBounds = mapBounds(map.nodes, sizeOf);
   if (!nodeBounds) return null;
   await document.fonts?.ready;
@@ -57,8 +71,8 @@ export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size,
   const C = readPalette();
   const pad = 72;
   const head = 64;
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   const byId = new Map(map.nodes.map((n) => [n.id, n]));
 
@@ -67,7 +81,20 @@ export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size,
     if (!a) return [];
     return e.to.flatMap((toId) => {
       const b = byId.get(toId);
-      return b ? [{ e, g: edgeGeometry(a, sizeOf(a.id), b, sizeOf(b.id), e.waypoints?.[toId]) }] : [];
+      return b
+        ? [
+            {
+              e,
+              g: edgeGeometry(
+                a,
+                sizeOf(a.id),
+                b,
+                sizeOf(b.id),
+                e.waypoints?.[toId],
+              ),
+            },
+          ]
+        : [];
     });
   });
 
@@ -107,7 +134,7 @@ export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size,
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = C.ink;
   ctx.font = '800 44px "Big Shoulders Display", Impact, sans-serif';
-  ctx.fillText((map.name || 'Untitled map').toUpperCase(), pad, 50);
+  ctx.fillText((map.name || "Untitled map").toUpperCase(), pad, 50);
 
   const softBox = (x: number, y: number, w: number, h: number, r: number) => {
     ctx.fillStyle = C.base;
@@ -123,7 +150,7 @@ export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size,
       ctx.roundRect(x, y, w, h, r);
       ctx.fill();
     }
-    ctx.shadowColor = 'transparent';
+    ctx.shadowColor = "transparent";
     ctx.shadowBlur = 0;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 0;
@@ -134,14 +161,27 @@ export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size,
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(g.p1.x + ox, g.p1.y + oy);
-    ctx.bezierCurveTo(g.c1.x + ox, g.c1.y + oy, g.c2.x + ox, g.c2.y + oy, g.p2.x + ox, g.p2.y + oy);
+    ctx.bezierCurveTo(
+      g.c1.x + ox,
+      g.c1.y + oy,
+      g.c2.x + ox,
+      g.c2.y + oy,
+      g.p2.x + ox,
+      g.p2.y + oy,
+    );
     ctx.stroke();
     const ang = Math.atan2(g.p2.y - g.c2.y, g.p2.x - g.c2.x);
     ctx.fillStyle = C.edge;
     ctx.beginPath();
     ctx.moveTo(g.p2.x + ox, g.p2.y + oy);
-    ctx.lineTo(g.p2.x + ox - 11 * Math.cos(ang - 0.45), g.p2.y + oy - 11 * Math.sin(ang - 0.45));
-    ctx.lineTo(g.p2.x + ox - 11 * Math.cos(ang + 0.45), g.p2.y + oy - 11 * Math.sin(ang + 0.45));
+    ctx.lineTo(
+      g.p2.x + ox - 11 * Math.cos(ang - 0.45),
+      g.p2.y + oy - 11 * Math.sin(ang - 0.45),
+    );
+    ctx.lineTo(
+      g.p2.x + ox - 11 * Math.cos(ang + 0.45),
+      g.p2.y + oy - 11 * Math.sin(ang + 0.45),
+    );
     ctx.closePath();
     ctx.fill();
   }
@@ -152,9 +192,9 @@ export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size,
     const tw = ctx.measureText(e.label).width;
     softBox(g.mid.x + ox - tw / 2 - 10, g.mid.y + oy - 12, tw + 20, 24, 12);
     ctx.fillStyle = C.ink2;
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = "middle";
     ctx.fillText(e.label, g.mid.x + ox - tw / 2, g.mid.y + oy + 1);
-    ctx.textBaseline = 'alphabetic';
+    ctx.textBaseline = "alphabetic";
   }
 
   for (const n of map.nodes) {
@@ -172,18 +212,28 @@ export async function renderMapToPng(map: MindMap, sizeOf: (id: string) => Size,
     ctx.fillText(cat.name.toUpperCase(), x + 30, y + 24.5);
     ctx.fillStyle = C.ink;
     ctx.font = '700 22px "Big Shoulders Display", Impact, sans-serif';
-    for (const [i, line] of wrapText((n.title || 'Untitled').toUpperCase(), s.w - 32, (t) => ctx.measureText(t).width).entries()) {
+    for (const [i, line] of wrapText(
+      (n.title || "Untitled").toUpperCase(),
+      s.w - 32,
+      (t) => ctx.measureText(t).width,
+    ).entries()) {
       ctx.fillText(line, x + 16, y + 50 + i * 23);
     }
   }
 
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+  return new Promise((resolve) =>
+    canvas.toBlob((b) => resolve(b), "image/png"),
+  );
 }
 
 /** Greedy word wrap. */
-export function wrapText(text: string, maxWidth: number, measure: (t: string) => number): string[] {
+export function wrapText(
+  text: string,
+  maxWidth: number,
+  measure: (t: string) => number,
+): string[] {
   const lines: string[] = [];
-  let line = '';
+  let line = "";
   for (const word of text.split(/\s+/).filter(Boolean)) {
     const test = line ? `${line} ${word}` : word;
     if (line && measure(test) > maxWidth) {

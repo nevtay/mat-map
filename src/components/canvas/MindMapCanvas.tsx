@@ -47,7 +47,8 @@ type Gesture =
   | { type: "pinch"; d0: number; vp0: Viewport; cx: number; cy: number };
 
 /** Anything on the canvas that a double-click must not turn into a new step. */
-const ITEM_SELECTOR = "[data-node], [data-handle], [data-edge], [data-elabel], [data-overlay]";
+const ITEM_SELECTOR =
+  "[data-node], [data-handle], [data-edge], [data-elabel], [data-overlay]";
 
 interface Props {
   viewport: ViewportApi;
@@ -262,7 +263,11 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
-    if (pressedOnItem.current || (e.target as HTMLElement).closest(ITEM_SELECTOR)) return;
+    if (
+      pressedOnItem.current ||
+      (e.target as HTMLElement).closest(ITEM_SELECTOR)
+    )
+      return;
     const p = toWorld(e.clientX, e.clientY);
     addStepAt(p.x, p.y);
   };

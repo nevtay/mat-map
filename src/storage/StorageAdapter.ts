@@ -1,4 +1,4 @@
-import type { MediaItem, MindMap } from '@/types';
+import type { MediaItem, MindMap } from "@/types";
 
 /**
  * Where maps and uploads live. The app only talks to this interface, so a

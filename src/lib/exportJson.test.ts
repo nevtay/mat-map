@@ -1,5 +1,5 @@
-import { createExampleMap } from './mapFactory';
-import { mapToJsonBlob } from './exportJson';
+import { createExampleMap } from "./mapFactory";
+import { mapToJsonBlob } from "./exportJson";
 
 /** Read a Blob's text with FileReader (Blob.text() isn't available in every jsdom version). */
 const readText = (blob: Blob) =>
@@ -10,11 +10,11 @@ const readText = (blob: Blob) =>
     fr.readAsText(blob);
   });
 
-describe('mapToJsonBlob', () => {
-  it('is a JSON file that round-trips back to the same map', async () => {
+describe("mapToJsonBlob", () => {
+  it("is a JSON file that round-trips back to the same map", async () => {
     const map = createExampleMap();
     const blob = mapToJsonBlob(map);
-    expect(blob.type).toBe('application/json');
+    expect(blob.type).toBe("application/json");
     expect(JSON.parse(await readText(blob))).toEqual(map);
   });
 });

@@ -1,5 +1,11 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { Selection } from '@/types';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Selection } from "@/types";
 
 /** UI state that is not saved with the map: selection, tap-to-connect, open drawers. */
 export interface EditorState {
@@ -42,6 +48,6 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
 export function useEditor(): EditorState {
   const ctx = useContext(EditorCtx);
-  if (!ctx) throw new Error('useEditor must be used inside <EditorProvider>');
+  if (!ctx) throw new Error("useEditor must be used inside <EditorProvider>");
   return ctx;
 }

@@ -1,12 +1,12 @@
 export type CategoryId =
-  | 'position'
-  | 'guard'
-  | 'pass'
-  | 'sweep'
-  | 'sub'
-  | 'escape'
-  | 'takedown'
-  | 'transition';
+  | "position"
+  | "guard"
+  | "pass"
+  | "sweep"
+  | "sub"
+  | "escape"
+  | "takedown"
+  | "transition";
 
 export interface Category {
   id: CategoryId;
@@ -15,11 +15,11 @@ export interface Category {
   color: string;
 }
 
-export type MediaType = 'image' | 'video' | 'link';
+export type MediaType = "image" | "video" | "link";
 
 export interface MediaItem {
   id: string;
-  kind: 'upload' | 'url';
+  kind: "upload" | "url";
   type: MediaType;
   name: string;
   /** Remote link (kind: 'url') or hosted file URL from a storage adapter */
@@ -68,7 +68,8 @@ export interface MindMap {
   vp: Viewport | null;
 }
 
-export type Selection = { type: 'node'; id: string } | { type: 'edge'; id: string } | null;
+export type Selection =
+  { type: "node"; id: string } | { type: "edge"; id: string } | null;
 
 export interface Size {
   w: number;

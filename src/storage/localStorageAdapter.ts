@@ -1,10 +1,14 @@
-import { LOCAL_MEDIA_HARD_REJECT_BYTES, LOCAL_MEDIA_MAX_BYTES, STORAGE_KEYS } from '@/config/constants';
-import { compressImage } from '@/lib/imageCompress';
-import { uid } from '@/lib/ids';
-import { migrate } from '@/lib/mapFactory';
-import { fileMediaType } from '@/lib/media';
-import type { MediaItem, MindMap } from '@/types';
-import { StorageFullError, type StorageAdapter } from './StorageAdapter';
+import {
+  LOCAL_MEDIA_HARD_REJECT_BYTES,
+  LOCAL_MEDIA_MAX_BYTES,
+  STORAGE_KEYS,
+} from "@/config/constants";
+import { compressImage } from "@/lib/imageCompress";
+import { uid } from "@/lib/ids";
+import { migrate } from "@/lib/mapFactory";
+import { fileMediaType } from "@/lib/media";
+import type { MediaItem, MindMap } from "@/types";
+import { StorageFullError, type StorageAdapter } from "./StorageAdapter";
 
 /** Longest side an uploaded image is resized to before re-encoding. */
 const MAX_IMAGE_DIMENSION = 1280;
@@ -13,14 +17,14 @@ function readBlobAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
     fr.onload = () => resolve(String(fr.result));
-    fr.onerror = () => reject(new Error('Could not read that file.'));
+    fr.onerror = () => reject(new Error("Could not read that file."));
     fr.readAsDataURL(blob);
   });
 }
 
 /** Keeps every map in one localStorage entry; uploads are inlined as data URLs. */
 export class LocalStorageAdapter implements StorageAdapter {
-  readonly description = 'Maps are saved in this browser only.';
+  readonly description = "Maps are saved in this browser only.";
 
   constructor(
     private readonly key: string = STORAGE_KEYS.maps,
@@ -29,8 +33,10 @@ export class LocalStorageAdapter implements StorageAdapter {
 
   private readAll(): MindMap[] {
     try {
-      const raw = JSON.parse(localStorage.getItem(this.key) ?? '[]');
-      return Array.isArray(raw) ? raw.map(migrate).filter((m): m is MindMap => !!m) : [];
+      const raw = JSON.parse(localStorage.getItem(this.key) ?? "[]");
+      return Array.isArray(raw)
+        ? raw.map(migrate).filter((m): m is MindMap => !!m)
+        : [];
     } catch {
       return [];
     }
@@ -40,7 +46,9 @@ export class LocalStorageAdapter implements StorageAdapter {
     try {
       localStorage.setItem(this.key, JSON.stringify(maps));
     } catch {
-      throw new StorageFullError('This browser’s storage is full. Remove large uploads or old maps.');
+      throw new StorageFullError(
+        "This browser’s storage is full. Remove large uploads or old maps.",
+      );
     }
   }
 
@@ -64,16 +72,25 @@ export class LocalStorageAdapter implements StorageAdapter {
     const type = fileMediaType(file.type);
     if (!type) {
       throw new Error(
-        file.type.startsWith('video/')
-          ? 'Videos can’t be uploaded directly — paste a YouTube, Vimeo or other link instead.'
-          : 'Use an image (PNG, JPG, GIF, WEBP or AVIF), or paste a link.',
+        file.type.startsWith("video/")
+          ? "Videos can’t be uploaded directly — paste a YouTube, Vimeo or other link instead."
+          : "Use an image (PNG, JPG, GIF, WEBP or AVIF), or paste a link.",
       );
     }
     if (file.size > LOCAL_MEDIA_HARD_REJECT_BYTES) {
-      throw new Error('Files over 5 MB can’t be used here.');
+      throw new Error("Files over 5 MB can’t be used here.");
     }
 
-    const compressed = await compressImage(file, { maxDimension: MAX_IMAGE_DIMENSION, targetBytes: this.maxUploadBytes });
-    return { id: uid(), kind: 'upload', type, name: file.name, dataUrl: await readBlobAsDataUrl(compressed) };
+    const compressed = await compressImage(file, {
+      maxDimension: MAX_IMAGE_DIMENSION,
+      targetBytes: this.maxUploadBytes,
+    });
+    return {
+      id: uid(),
+      kind: "upload",
+      type,
+      name: file.name,
+      dataUrl: await readBlobAsDataUrl(compressed),
+    };
   }
 }

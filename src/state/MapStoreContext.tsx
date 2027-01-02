@@ -1,12 +1,27 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { SAVE_DEBOUNCE_MS, STORAGE_KEYS } from '@/config/constants';
-import { cloneMap, createExampleMap, createMap } from '@/lib/mapFactory';
-import type { StorageAdapter } from '@/storage/StorageAdapter';
-import type { MindMap } from '@/types';
-import { currentMap, initialLibrary, libraryReducer, type HistoryMode } from './libraryReducer';
-import type { MapAction } from './mapReducer';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { SAVE_DEBOUNCE_MS, STORAGE_KEYS } from "@/config/constants";
+import { cloneMap, createExampleMap, createMap } from "@/lib/mapFactory";
+import type { StorageAdapter } from "@/storage/StorageAdapter";
+import type { MindMap } from "@/types";
+import {
+  currentMap,
+  initialLibrary,
+  libraryReducer,
+  type HistoryMode,
+} from "./libraryReducer";
+import type { MapAction } from "./mapReducer";
 
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+export type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 export interface MapStore {
   maps: MindMap[];
@@ -42,9 +57,15 @@ function readLastMapId(): string | null {
   }
 }
 
-export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapter; children: ReactNode }) {
+export function MapStoreProvider({
+  adapter,
+  children,
+}: {
+  adapter: StorageAdapter;
+  children: ReactNode;
+}) {
   const [state, dispatch] = useReducer(libraryReducer, initialLibrary);
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   /** Last version of each map handed to the adapter, by id */
   const saved = useRef(new Map<string, MindMap>());
@@ -61,11 +82,13 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
         if (stored.length) {
           stored.forEach((m) => saved.current.set(m.id, m));
           const last = readLastMapId();
-          const pick = stored.find((m) => m.id === last) ?? [...stored].sort((a, b) => b.updatedAt - a.updatedAt)[0];
-          dispatch({ type: 'load', maps: stored, currentId: pick.id });
+          const pick =
+            stored.find((m) => m.id === last) ??
+            [...stored].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+          dispatch({ type: "load", maps: stored, currentId: pick.id });
         } else {
           const example = createExampleMap();
-          dispatch({ type: 'load', maps: [example], currentId: example.id });
+          dispatch({ type: "load", maps: [example], currentId: example.id });
         }
       });
     return () => {
@@ -79,7 +102,7 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
     const live = new Set(state.maps.map((m) => m.id));
     for (const m of state.maps) {
       if (saved.current.get(m.id) === m) continue;
-      setSaveStatus('saving');
+      setSaveStatus("saving");
       clearTimeout(timers.current.get(m.id));
       timers.current.set(
         m.id,
@@ -90,11 +113,11 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
             .then(() => {
               saved.current.set(m.id, m);
               setSaveError(null);
-              if (!timers.current.size) setSaveStatus('saved');
+              if (!timers.current.size) setSaveStatus("saved");
             })
             .catch((e: unknown) => {
-              setSaveStatus('error');
-              setSaveError(e instanceof Error ? e.message : 'Save failed.');
+              setSaveStatus("error");
+              setSaveError(e instanceof Error ? e.message : "Save failed.");
             });
         }, SAVE_DEBOUNCE_MS),
       );
@@ -104,7 +127,9 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
       saved.current.delete(id);
       clearTimeout(timers.current.get(id));
       timers.current.delete(id);
-      adapter.remove(id).catch(() => setSaveError('Could not delete that map.'));
+      adapter
+        .remove(id)
+        .catch(() => setSaveError("Could not delete that map."));
     }
   }, [state.maps, state.loaded, adapter]);
 
@@ -118,7 +143,11 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
     }
   }, [state.currentId]);
 
-  const apply = useCallback((action: MapAction, history?: HistoryMode) => dispatch({ type: 'apply', action, history }), []);
+  const apply = useCallback(
+    (action: MapAction, history?: HistoryMode) =>
+      dispatch({ type: "apply", action, history }),
+    [],
+  );
 
   const store = useMemo<MapStore>(
     () => ({
@@ -131,32 +160,42 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
       saveError,
       adapter,
       apply,
-      checkpoint: () => dispatch({ type: 'checkpoint' }),
-      endGroup: () => dispatch({ type: 'endGroup' }),
-      undo: () => dispatch({ type: 'undo' }),
-      redo: () => dispatch({ type: 'redo' }),
+      checkpoint: () => dispatch({ type: "checkpoint" }),
+      endGroup: () => dispatch({ type: "endGroup" }),
+      undo: () => dispatch({ type: "undo" }),
+      redo: () => dispatch({ type: "redo" }),
       createMap: (name?: string) => {
         const m = createMap(name);
-        dispatch({ type: 'add', map: m });
+        dispatch({ type: "add", map: m });
         return m;
       },
-      addExample: () => dispatch({ type: 'add', map: createExampleMap() }),
+      addExample: () => dispatch({ type: "add", map: createExampleMap() }),
       importMap: async (map) => {
         await adapter.save(map);
         // Marked as saved so the debounced save below doesn't write it a second time.
         saved.current.set(map.id, map);
-        dispatch({ type: 'add', map });
+        dispatch({ type: "add", map });
       },
-      openMap: (id) => dispatch({ type: 'open', id }),
+      openMap: (id) => dispatch({ type: "open", id }),
       renameMap: (id, name) =>
         id === state.currentId
-          ? dispatch({ type: 'apply', action: { type: 'rename', name }, history: { key: 'rename' } })
-          : dispatch({ type: 'renameOther', id, name }),
+          ? dispatch({
+              type: "apply",
+              action: { type: "rename", name },
+              history: { key: "rename" },
+            })
+          : dispatch({ type: "renameOther", id, name }),
       duplicateMap: (id) => {
         const src = state.maps.find((m) => m.id === id);
-        if (src) dispatch({ type: 'add', map: cloneMap(src, `${src.name} (copy)`), open: false });
+        if (src)
+          dispatch({
+            type: "add",
+            map: cloneMap(src, `${src.name} (copy)`),
+            open: false,
+          });
       },
-      deleteMap: (id) => dispatch({ type: 'delete', id, fallback: createMap() }),
+      deleteMap: (id) =>
+        dispatch({ type: "delete", id, fallback: createMap() }),
     }),
     [state, saveStatus, saveError, adapter, apply],
   );
@@ -166,6 +205,7 @@ export function MapStoreProvider({ adapter, children }: { adapter: StorageAdapte
 
 export function useMapStore(): MapStore {
   const ctx = useContext(MapStoreCtx);
-  if (!ctx) throw new Error('useMapStore must be used inside <MapStoreProvider>');
+  if (!ctx)
+    throw new Error("useMapStore must be used inside <MapStoreProvider>");
   return ctx;
 }

@@ -10,7 +10,10 @@ export interface CompressOptions {
  * to find the highest quality that fits `targetBytes`. Not unit-tested directly
  * (same as exportPng.ts, canvas calls aren't exercised in jsdom) — callers should mock this module in tests.
  */
-export async function compressImage(file: File, { maxDimension, targetBytes }: CompressOptions): Promise<Blob> {
+export async function compressImage(
+  file: File,
+  { maxDimension, targetBytes }: CompressOptions,
+): Promise<Blob> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -18,13 +21,16 @@ export async function compressImage(file: File, { maxDimension, targetBytes }: C
     throw new Error("Couldn't read that image — try a different file.");
   }
 
-  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(
+    1,
+    maxDimension / Math.max(bitmap.width, bitmap.height),
+  );
   const w = Math.round(bitmap.width * scale);
   const h = Math.round(bitmap.height * scale);
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Couldn't process that image.");
   ctx.drawImage(bitmap, 0, 0, w, h);
   bitmap.close();
@@ -35,7 +41,9 @@ export async function compressImage(file: File, { maxDimension, targetBytes }: C
 
   while (maxQuality - minQuality > 0.01) {
     const quality = (minQuality + maxQuality) / 2;
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", quality),
+    );
     if (!blob) throw new Error("Couldn't process that image.");
 
     if (blob.size <= targetBytes) {
@@ -47,10 +55,14 @@ export async function compressImage(file: File, { maxDimension, targetBytes }: C
   }
 
   if (!bestBlob) {
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', minQuality));
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", minQuality),
+    );
     if (!blob) throw new Error("Couldn't process that image.");
     if (blob.size > targetBytes) {
-      throw new Error(`Couldn't shrink this image below ${targetBytes / (1024 * 1024)} MB — try a smaller photo.`);
+      throw new Error(
+        `Couldn't shrink this image below ${targetBytes / (1024 * 1024)} MB — try a smaller photo.`,
+      );
     }
     return blob;
   }

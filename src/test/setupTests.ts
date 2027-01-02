@@ -1,7 +1,7 @@
-import '@testing-library/jest-dom';
+import "@testing-library/jest-dom";
 
 // jsdom lacks these browser APIs; give components harmless stand-ins.
-if (!('ResizeObserver' in window)) {
+if (!("ResizeObserver" in window)) {
   (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -24,5 +24,5 @@ if (!window.matchMedia) {
 
 beforeEach(() => {
   localStorage.clear();
-  document.documentElement.removeAttribute('data-theme');
+  document.documentElement.removeAttribute("data-theme");
 });
