@@ -360,6 +360,47 @@ describe("App", () => {
     });
   });
 
+  describe("following undo and redo", () => {
+    // jsdom has no layout, so the screen is the window: 1024 x 768.
+    const transform = () =>
+      screen.getByTestId("canvas").querySelector<HTMLElement>(".mm-layer")!
+        .style.transform;
+    const details = () =>
+      screen.queryByRole("complementary", { name: "Details" });
+
+    it("centres on a restored step without opening the panel", async () => {
+      const map = createMap("Half guard");
+      map.nodes = [createStep(100, 100, { title: "Knee shield" })];
+      map.vp = { x: 0, y: 0, k: 1 };
+      await renderApp(new MemoryAdapter([map]));
+
+      await userEvent.click(screen.getByRole("button", { name: "Add step" }));
+      await userEvent.keyboard("{Escape}");
+      await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+      await userEvent.click(screen.getByRole("button", { name: "Redo" }));
+
+      const added = screen.getByRole("button", { name: "New step" });
+      const x = 512 - parseFloat(added.style.left);
+      const y = 384 - parseFloat(added.style.top);
+      await waitFor(() =>
+        expect(transform()).toBe(`translate(${x}px, ${y}px) scale(1)`),
+      );
+      expect(details()).toBeNull();
+    });
+
+    it("does not reopen the panel when redo brings back the selected step", async () => {
+      await renderApp();
+      await userEvent.click(screen.getByRole("button", { name: "Add step" }));
+      expect(details()).not.toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+      await userEvent.click(screen.getByRole("button", { name: "Redo" }));
+      expect(
+        screen.getByRole("button", { name: "New step" }),
+      ).toBeInTheDocument();
+      expect(details()).toBeNull();
+    });
+  });
+
   describe("floating undo/redo", () => {
     const realMatchMedia = window.matchMedia;
     afterEach(() => {

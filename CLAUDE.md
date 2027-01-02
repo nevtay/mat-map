@@ -40,6 +40,7 @@ src/
     shortcuts.ts         the list shown in the shortcuts popup
     constants.ts         zoom limits, debounce, storage keys, schema version
   lib/                   pure helpers, no React
+    changedPoint.ts      where two versions of a map differ, so the view can follow undo/redo
     geometry.ts          card border points, bezier connections, bounds
     viewport.ts          zoom-around-point, screen↔world, fit-to-screen
     mapFactory.ts        createMap/createStep/createConnection/cloneMap/migrate/example map
@@ -58,7 +59,7 @@ src/
   storage/
     StorageAdapter.ts    interface every backend implements
     localStorageAdapter.ts  default: one localStorage key, uploads inlined as data URLs
-  hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useRevealSelection, useInert, useMediaQuery
+  hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useRevealSelection, useCenterOnRestore, useInert, useMediaQuery
   components/
     ui/                  NeuButton, Icon, Section, Wordmark (primitives)
     layout/              TopBar, ZoomControls, FloatingHistory, ShortcutsButton, ShortcutsModal, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
@@ -79,7 +80,7 @@ Tests sit next to the code they cover (`*.test.ts(x)`). Import with the `@/` ali
 History modes passed to `apply`:
 
 - `'push'` (default): one undo step.
-- `{ key }`: consecutive edits with the same key merge (typing). Call `endGroup()` on blur.
+- `{ key }`: consecutive edits with the same key merge (typing). Call `endGroup()` on blur. A group that ends up back where it started (e.g. the text box's own Ctrl/Cmd+Z) drops its undo step.
 - `'skip'`: no undo step (viewport, mid-drag moves). A drag calls `checkpoint()` once on the first move.
 
 Never mutate a map. Reducers return new objects; persistence relies on reference changes.
@@ -109,6 +110,7 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 - The stage captures the pointer, so the browser delivers `click`/`dblclick` to the stage, not the step you pressed. `e.target` can't tell you what was hit. Use what `onPointerDown` recorded (`pressedOnItem`), and add any new interactive canvas element to `ITEM_SELECTOR`, or double-clicking it will add a step.
 - Download first draws the PNG (the slow part: PNG encoding), so `App.exportImage` shows `ExportingOverlay` and waits a frame so it can paint. The overlay fades in after 100ms (`.mm-delayed-fade`) so quick exports don't flash. While `exporting`, everything under the overlay is `inert` and shortcuts are off, so the map can't change between the PNG and a JSON download. Put new app UI inside that wrapper. Keep all of this if you change the export flow.
 - Below 768px the details panel is a bottom sheet. `useRevealSelection` slides the mat (`viewport.glideTo`) so a newly selected step or connection sits 30px above it. It finds the sheet by `data-details` and reads `offsetHeight`, which ignores the slide-in transform.
+- Undo/redo set `restored` (the map before and after). `useCenterOnRestore` glides to what differs, found by comparing object references, and drops a selection that the change removes or brings back so the panel doesn't open.
 - `exportPng.ts` reads colours from CSS variables at export time, so the PNG matches the active theme. New visual elements on cards must also be drawn there.
 - PNG export draws at 2x, lowered by `exportScale` so the canvas stays under about 16 million pixels (iOS Safari's limit). A map too spread out for even 0.5x throws `ExportTooLargeError`. `App.exportImage` then opens the download modal with no image (`blob: null` plus the error text), PNG disabled and JSON still downloadable. The same happens if the browser can't draw the image.
 - The top bar hides Undo/Redo below 768px (`md`), so `App` renders `FloatingHistory` there, switched with `useMediaQuery('(max-width: 767px)')` rather than CSS. That keeps a single "Undo" button in the DOM (tests query by name). The same `isPhone` check moves Download, Clear map and the theme toggle from the top bar into the maps drawer, to leave room for the map name. To test the phone layout, override `window.matchMedia` (see the "floating undo/redo" tests in `App.test.tsx`).

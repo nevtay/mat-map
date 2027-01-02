@@ -18,6 +18,7 @@ import {
   initialLibrary,
   libraryReducer,
   type HistoryMode,
+  type LibraryState,
 } from "./libraryReducer";
 import type { MapAction } from "./mapReducer";
 
@@ -29,6 +30,7 @@ export interface MapStore {
   loaded: boolean;
   canUndo: boolean;
   canRedo: boolean;
+  restored: LibraryState["restored"];
   saveStatus: SaveStatus;
   saveError: string | null;
   adapter: StorageAdapter;
@@ -156,6 +158,7 @@ export function MapStoreProvider({
       loaded: state.loaded,
       canUndo: state.past.length > 0,
       canRedo: state.future.length > 0,
+      restored: state.restored,
       saveStatus,
       saveError,
       adapter,

@@ -56,6 +56,21 @@ describe("libraryReducer", () => {
     expect(s.past).toHaveLength(2);
   });
 
+  it("drops the undo step when typing ends up where it began", () => {
+    const type = (s: LibraryState, name: string) =>
+      libraryReducer(s, {
+        type: "apply",
+        action: { type: "rename", name },
+        history: { key: "rename" },
+      });
+    let s = type(type(loaded(), "Ax"), "A");
+    expect(currentMap(s)!.name).toBe("A");
+    expect(s.past).toHaveLength(0);
+    // Typing again starts a fresh step.
+    s = type(s, "Ay");
+    expect(s.past).toHaveLength(1);
+  });
+
   it("skips history for viewport changes", () => {
     const s = libraryReducer(loaded(), {
       type: "apply",

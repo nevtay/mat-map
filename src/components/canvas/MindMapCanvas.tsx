@@ -5,6 +5,7 @@ import { clamp } from "@/lib/math";
 import { screenToWorld } from "@/lib/viewport";
 import type { NodeSizes } from "@/hooks/useNodeSizes";
 import type { ViewportApi } from "@/hooks/useViewport";
+import { useCenterOnRestore } from "@/hooks/useCenterOnRestore";
 import { useMapActions } from "@/hooks/useMapActions";
 import { useRevealSelection } from "@/hooks/useRevealSelection";
 import { useEditor } from "@/state/EditorContext";
@@ -64,6 +65,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
   const { addStepAt, connect } = useMapActions();
   const { vp, setVp, stageRef, persistSoon, stopGlide } = viewport;
   const noteTap = useRevealSelection(viewport, sizes.sizeOf);
+  useCenterOnRestore(viewport, sizes.sizeOf);
   // Lowest point of the connection under the pointer, noted on press.
   const edgeBottom = useRef(0);
 

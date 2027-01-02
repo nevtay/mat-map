@@ -1,4 +1,5 @@
 import { HISTORY_LIMIT } from "@/config/constants";
+import { sameContent } from "@/lib/sameContent";
 import type { MindMap } from "@/types";
 import { mapReducer, type MapAction } from "./mapReducer";
 
@@ -17,6 +18,8 @@ export interface LibraryState {
   future: MindMap[];
   /** Key of the last grouped edit, so typing coalesces into one undo step */
   groupKey: string | null;
+  /** The open map either side of the latest undo or redo, so the view can follow the change */
+  restored: { before: MindMap; after: MindMap } | null;
   loaded: boolean;
 }
 
@@ -38,6 +41,7 @@ export const initialLibrary: LibraryState = {
   past: [],
   future: [],
   groupKey: null,
+  restored: null,
   loaded: false,
 };
 
@@ -48,7 +52,12 @@ const replaceMap = (maps: MindMap[], next: MindMap) =>
   maps.map((m) => (m.id === next.id ? next : m));
 const pushPast = (past: MindMap[], m: MindMap) =>
   [...past, m].slice(-HISTORY_LIMIT);
-const freshHistory = { past: [], future: [], groupKey: null };
+const freshHistory = {
+  past: [],
+  future: [],
+  groupKey: null,
+  restored: null,
+};
 
 export function libraryReducer(
   s: LibraryState,
@@ -74,6 +83,15 @@ export function libraryReducer(
       if (mode === "skip") return { ...s, maps: replaceMap(s.maps, updated) };
       const key = typeof mode === "object" ? mode.key : null;
       const grouped = key !== null && key === s.groupKey;
+      // Typing that ends up where it began (e.g. the text box's own Ctrl/Cmd+Z) leaves nothing to undo.
+      if (grouped && sameContent(s.past[s.past.length - 1], updated))
+        return {
+          ...s,
+          maps: replaceMap(s.maps, updated),
+          past: s.past.slice(0, -1),
+          future: [],
+          groupKey: null,
+        };
       return {
         ...s,
         maps: replaceMap(s.maps, updated),
@@ -102,6 +120,7 @@ export function libraryReducer(
         maps: replaceMap(s.maps, prev),
         past: s.past.slice(0, -1),
         future: [...s.future, cur],
+        restored: { before: cur, after: prev },
         groupKey: null,
       };
     }
@@ -115,6 +134,7 @@ export function libraryReducer(
         maps: replaceMap(s.maps, next),
         past: pushPast(s.past, cur),
         future: s.future.slice(0, -1),
+        restored: { before: cur, after: next },
         groupKey: null,
       };
     }
