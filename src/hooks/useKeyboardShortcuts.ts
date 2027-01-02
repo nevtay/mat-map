@@ -6,6 +6,7 @@ export interface ShortcutHandlers {
   addStep: () => void;
   deleteSelection: () => void;
   escape: () => void;
+  showShortcuts: () => void;
 }
 
 const isTyping = () => {
@@ -22,7 +23,7 @@ const isTyping = () => {
 const isDialogOpen = () => !!document.querySelector('[aria-modal="true"]');
 
 /**
- * Global shortcuts: Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, N, Delete/Backspace, Escape.
+ * Global shortcuts: Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, N, Delete/Backspace, Escape, ?.
  * All are off while `disabled`, or while a dialog is open, so keys can't change the map behind it.
  * `Modal` handles its own Escape.
  */
@@ -60,6 +61,9 @@ export function useKeyboardShortcuts(
       ) {
         e.preventDefault();
         h.addStep();
+      } else if (e.key === "?" && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        h.showShortcuts();
       }
     };
     window.addEventListener("keydown", onKey);

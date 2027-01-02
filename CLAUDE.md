@@ -37,6 +37,7 @@ src/
   types/index.ts         MindMap, Step, Connection, MediaItem, Viewport, Selection
   config/
     categories.ts        step types (Position, Guard, Sweep, Submission…) + colours
+    shortcuts.ts         the list shown in the shortcuts popup
     constants.ts         zoom limits, debounce, storage keys, schema version
   lib/                   pure helpers, no React
     geometry.ts          card border points, bezier connections, bounds
@@ -60,7 +61,7 @@ src/
   hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useInert, useMediaQuery
   components/
     ui/                  NeuButton, Icon, Section, Wordmark (primitives)
-    layout/              TopBar, ZoomControls, FloatingHistory, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
+    layout/              TopBar, ZoomControls, FloatingHistory, ShortcutsButton, ShortcutsModal, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
     canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint
     drawer/              MapDrawer (incl. Import plan), MapListItem
     panel/               DetailsPanel → StepEditor | ConnectionEditor, CategoryPicker, MediaSection, MediaCard, ConnectionsList

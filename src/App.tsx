@@ -6,6 +6,8 @@ import { DeleteStepModal } from "@/components/layout/DeleteStepModal";
 import { ExportPreview } from "@/components/layout/ExportPreview";
 import { ExportingOverlay } from "@/components/layout/ExportingOverlay";
 import { FloatingHistory } from "@/components/layout/FloatingHistory";
+import { ShortcutsButton } from "@/components/layout/ShortcutsButton";
+import { ShortcutsModal } from "@/components/layout/ShortcutsModal";
 import { TopBar } from "@/components/layout/TopBar";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
@@ -53,6 +55,7 @@ export function App() {
   // Below Tailwind's `md` breakpoint, where the top bar hides undo/redo.
   const isPhone = useMediaQuery("(max-width: 767px)");
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [deleteStepId, setDeleteStepId] = useState<string | null>(null);
 
   const focusName = () =>
@@ -117,6 +120,7 @@ export function App() {
       undo: store.undo,
       redo: store.redo,
       addStep,
+      showShortcuts: () => setShowShortcuts(true),
       deleteSelection: () => {
         const s = editor.selection;
         // Undo can remove the selected item and leave it selected, so check it's still on the map.
@@ -171,6 +175,7 @@ export function App() {
           onZoomOut={() => viewport.zoomBy(1 / 1.2)}
           onFit={viewport.fit}
         />
+        <ShortcutsButton onClick={() => setShowShortcuts(true)} />
         {isPhone && (
           <FloatingHistory
             canUndo={store.canUndo}
@@ -246,6 +251,9 @@ export function App() {
         />
       )}
       {exporting && <ExportingOverlay />}
+      {showShortcuts && (
+        <ShortcutsModal onClose={() => setShowShortcuts(false)} />
+      )}
       {confirmClear && store.map && (
         <ClearMapModal
           name={store.map.name}

@@ -281,6 +281,35 @@ describe("App", () => {
     ).not.toBeInTheDocument();
   });
 
+  describe("shortcuts popup", () => {
+    const popup = () =>
+      screen.queryByRole("dialog", { name: "Keyboard shortcuts" });
+
+    it("opens from the ? button and returns focus on Escape", async () => {
+      await renderApp();
+      const button = screen.getByRole("button", { name: "Keyboard shortcuts" });
+      await userEvent.click(button);
+      expect(popup()).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      expect(popup()).toBeNull();
+      expect(button).toHaveFocus();
+    });
+
+    it("opens with the ? key and blocks other shortcuts behind it", async () => {
+      await renderApp();
+      await userEvent.keyboard("?");
+      expect(popup()).toBeInTheDocument();
+      await userEvent.keyboard("n");
+      expect(screen.queryByRole("button", { name: "New step" })).toBeNull();
+    });
+
+    it("leaves ? alone while typing", async () => {
+      await renderApp();
+      await userEvent.type(screen.getByLabelText("Map name"), "?");
+      expect(popup()).toBeNull();
+    });
+  });
+
   describe("floating undo/redo", () => {
     const realMatchMedia = window.matchMedia;
     afterEach(() => {
@@ -303,6 +332,14 @@ describe("App", () => {
       setPhone(false);
       await renderApp();
       expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+    });
+
+    it("keeps the shortcuts button on a phone", async () => {
+      setPhone(true);
+      await renderApp();
+      expect(
+        screen.getByRole("button", { name: "Keyboard shortcuts" }),
+      ).toBeInTheDocument();
     });
 
     it("moves Clear map and the theme toggle into the maps menu on a phone", async () => {

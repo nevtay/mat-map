@@ -41,6 +41,7 @@ npm run dev
 | `Delete` / `Backspace`                 | Delete the selected connection (undo brings it back), or ask to delete the selected step |
 | `Ctrl/Cmd + Z`, `Shift + Ctrl/Cmd + Z` | Undo, redo                                                                               |
 | `Esc`                                  | Cancel connecting, close panels                                                          |
+| `?`                                    | Show the shortcuts (also the **?** button above zoom)                                    |
 | Double-click the mat                   | Add a step there                                                                         |
 
 Shortcuts are off while a dialog is open (`Esc` closes it) and while a download is being prepared.
