@@ -360,8 +360,9 @@ describe("App", () => {
     });
   });
 
-  describe("back to map", () => {
-    const button = () => screen.queryByRole("button", { name: "Back to map" });
+  describe("back to closest map", () => {
+    const button = () =>
+      screen.queryByRole("button", { name: "Back to closest map" });
 
     const openAt = async (x: number) => {
       const map = createMap("Half guard");

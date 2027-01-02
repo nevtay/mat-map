@@ -63,7 +63,7 @@ export function BackToSteps({
           )
         }
       >
-        Back to map
+        Back to closest map
       </button>
     </div>
   );
