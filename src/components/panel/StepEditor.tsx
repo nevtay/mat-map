@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { NeuButton } from "@/components/ui/NeuButton";
 import { Section } from "@/components/ui/Section";
 import { useMapActions } from "@/hooks/useMapActions";
-import { uid } from "@/lib/ids";
+import { copyStep } from "@/lib/mapFactory";
 import { useEditor } from "@/state/EditorContext";
 import { useMapStore } from "@/state/MapStoreContext";
 import { useToast } from "@/state/ToastContext";
@@ -49,13 +49,7 @@ export function StepEditor({ map, step }: { map: MindMap; step: Step }) {
   };
 
   const duplicate = () => {
-    const copy: Step = {
-      ...step,
-      id: uid("n"),
-      x: step.x + 40,
-      y: step.y + 40,
-      media: step.media.map((m) => ({ ...m, id: uid() })),
-    };
+    const copy = copyStep(step, step.x + 40, step.y + 40);
     apply({ type: "addStep", step: copy });
     select({ type: "node", id: copy.id });
   };

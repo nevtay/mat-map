@@ -38,6 +38,7 @@ npm run dev
 | Key                                    | Action                                                                                   |
 | -------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `N`                                    | Add a step (linked to the selected one)                                                  |
+| `Ctrl/Cmd + C`, `Ctrl/Cmd + V`         | Copy the selected step, paste it (works across maps; connections are not copied)         |
 | `Delete` / `Backspace`                 | Delete the selected connection (undo brings it back), or ask to delete the selected step |
 | `Ctrl/Cmd + Z`, `Shift + Ctrl/Cmd + Z` | Undo, redo                                                                               |
 | `Esc`                                  | Cancel connecting, close panels                                                          |

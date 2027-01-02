@@ -4,6 +4,8 @@ export const SHORTCUT_GROUPS = [
     title: "Keyboard",
     items: [
       { action: "Add a step", keys: "N" },
+      { action: "Copy selected step", keys: "Ctrl/⌘ + C" },
+      { action: "Paste step", keys: "Ctrl/⌘ + V" },
       { action: "Delete selected", keys: "Delete / ⌫" },
       { action: "Undo", keys: "Ctrl/⌘ + Z" },
       { action: "Redo", keys: "Shift + Ctrl/⌘ + Z" },

@@ -32,6 +32,17 @@ export function createStep(
   };
 }
 
+/** The same step at a new position, with fresh ids. Its connections are not part of it. */
+export function copyStep(step: Step, x: number, y: number): Step {
+  return {
+    ...step,
+    id: uid("n"),
+    x: Math.round(x),
+    y: Math.round(y),
+    media: step.media.map((m) => ({ ...m, id: uid() })),
+  };
+}
+
 export function createConnection(
   from: string,
   to: string | string[],

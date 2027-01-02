@@ -7,6 +7,9 @@ export interface ShortcutHandlers {
   deleteSelection: () => void;
   escape: () => void;
   showShortcuts: () => void;
+  /** Both return false when there was nothing to do, leaving the key to the browser. */
+  copy: () => boolean;
+  paste: () => boolean;
 }
 
 const isTyping = () => {
@@ -23,7 +26,7 @@ const isTyping = () => {
 const isDialogOpen = () => !!document.querySelector('[aria-modal="true"]');
 
 /**
- * Global shortcuts: Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, N, Delete/Backspace, Escape, ?.
+ * Global shortcuts: Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, N, Ctrl/Cmd+C and V, Delete/Backspace, Escape, ?.
  * All are off while `disabled`, or while a dialog is open, so keys can't change the map behind it.
  * `Modal` handles its own Escape.
  */
@@ -46,6 +49,16 @@ export function useKeyboardShortcuts(
         return;
       }
       if (isTyping()) return;
+      const mod = (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey;
+      if (mod && e.key.toLowerCase() === "c") {
+        // Selected text is copied as usual.
+        if (!window.getSelection()?.toString() && h.copy()) e.preventDefault();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "v") {
+        if (h.paste()) e.preventDefault();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) h.redo();

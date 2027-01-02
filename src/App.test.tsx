@@ -360,6 +360,60 @@ describe("App", () => {
     });
   });
 
+  describe("copy and paste", () => {
+    const titled = (name: string) => screen.queryAllByRole("button", { name });
+
+    it("pastes copies of the selected step, each one offset", async () => {
+      await renderApp();
+      clickStep("Armbar");
+      await userEvent.keyboard("{Meta>}c{/Meta}");
+      expect(screen.getByRole("status")).toHaveTextContent("Step copied");
+      await userEvent.keyboard("{Meta>}v{/Meta}");
+      await userEvent.keyboard("{Meta>}v{/Meta}");
+
+      const copies = titled("Armbar");
+      expect(copies).toHaveLength(3);
+      expect(new Set(copies.map((c) => c.style.left)).size).toBe(3);
+    });
+
+    it("refills the spot of a paste that was undone", async () => {
+      await renderApp();
+      clickStep("Armbar");
+      await userEvent.keyboard("{Meta>}c{/Meta}{Meta>}v{/Meta}{Meta>}v{/Meta}");
+      const spots = () => titled("Armbar").map((c) => c.style.left);
+      const before = spots();
+      await userEvent.keyboard("{Meta>}z{/Meta}{Meta>}v{/Meta}");
+      expect(spots()).toEqual(before);
+    });
+
+    it("does nothing when no step has been copied", async () => {
+      await renderApp();
+      await userEvent.keyboard("{Control>}c{/Control}{Control>}v{/Control}");
+      expect(titled("Armbar")).toHaveLength(1);
+      expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("leaves copy and paste in a text box to the browser", async () => {
+      await renderApp();
+      clickStep("Armbar");
+      await userEvent.click(screen.getByLabelText("Map name"));
+      await userEvent.keyboard("{Meta>}c{/Meta}{Meta>}v{/Meta}");
+      expect(titled("Armbar")).toHaveLength(1);
+    });
+
+    it("pastes a step into another map", async () => {
+      await renderApp();
+      clickStep("Armbar");
+      await userEvent.keyboard("{Meta>}c{/Meta}{Escape}");
+      await userEvent.click(screen.getByRole("button", { name: "Your maps" }));
+      await userEvent.click(screen.getByRole("button", { name: /new map/i }));
+      (document.activeElement as HTMLElement).blur();
+      await userEvent.keyboard("{Meta>}v{/Meta}");
+      expect(titled("Armbar")).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: "Mount" })).toBeNull();
+    });
+  });
+
   describe("back to closest map", () => {
     const button = () =>
       screen.queryByRole("button", { name: "Back to closest map" });

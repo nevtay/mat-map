@@ -18,6 +18,7 @@ import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMapActions } from "@/hooks/useMapActions";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNodeSizes } from "@/hooks/useNodeSizes";
+import { useStepClipboard } from "@/hooks/useStepClipboard";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewport } from "@/hooks/useViewport";
 import { downloadBlob } from "@/lib/download";
@@ -115,12 +116,16 @@ export function App() {
     toast("Map cleared", { tone: "success" });
   };
 
+  const clipboard = useStepClipboard(viewport, sizes.sizeOf);
+
   useKeyboardShortcuts(
     {
       undo: store.undo,
       redo: store.redo,
       addStep,
       showShortcuts: () => setShowShortcuts(true),
+      copy: clipboard.copy,
+      paste: clipboard.paste,
       deleteSelection: () => {
         const s = editor.selection;
         // Undo can remove the selected item and leave it selected, so check it's still on the map.

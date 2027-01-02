@@ -10,7 +10,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
       <div className="max-h-full w-full max-w-sm overflow-y-auto rounded-[28px] bg-base p-5 shadow-nm-lg">
         <div className="flex items-center justify-between gap-3">
           <h2 className="display text-2xl font-extrabold uppercase">
-            Shortcuts
+            Keyboard Shortcuts
           </h2>
           <NeuButton
             className="h-9 w-9 shrink-0"
