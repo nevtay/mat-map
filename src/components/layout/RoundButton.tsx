@@ -16,7 +16,7 @@ export function RoundButton({
 }) {
   return (
     <div
-      className="mm-tip-anchor absolute z-20"
+      className="mm-tip-anchor absolute z-20 select-none"
       style={{
         left: `calc(max(16px, env(safe-area-inset-left, 0px)) + ${offset}px)`,
         // Clears the zoom controls: their 16px offset, 48px height and a 10px gap.
