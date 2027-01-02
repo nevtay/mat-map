@@ -63,7 +63,7 @@ src/
   components/
     ui/                  NeuButton, Icon, Section, Wordmark (primitives)
     layout/              TopBar, ZoomControls, FloatingHistory, ShortcutsButton, ShortcutsModal, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
-    canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint
+    canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint, BackToSteps
     drawer/              MapDrawer (incl. Import plan), MapListItem
     panel/               DetailsPanel → StepEditor | ConnectionEditor, CategoryPicker, MediaSection, MediaCard, ConnectionsList
   test/                  setupTests.ts, renderWithProviders.tsx (MemoryAdapter), styleStub.ts

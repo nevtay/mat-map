@@ -360,6 +360,28 @@ describe("App", () => {
     });
   });
 
+  describe("back to map", () => {
+    const button = () => screen.queryByRole("button", { name: "Back to map" });
+
+    const openAt = async (x: number) => {
+      const map = createMap("Half guard");
+      map.nodes = [createStep(200, 200, { title: "Knee shield" })];
+      map.vp = { x, y: 0, k: 1 };
+      await renderApp(new MemoryAdapter([map]));
+    };
+
+    it("is not offered while a step is on screen", async () => {
+      await openAt(0);
+      expect(button()).toBeNull();
+    });
+
+    it("brings the map back when nothing is on screen", async () => {
+      await openAt(-9000);
+      await userEvent.click(button()!);
+      await waitFor(() => expect(button()).toBeNull());
+    });
+  });
+
   describe("following undo and redo", () => {
     // jsdom has no layout, so the screen is the window: 1024 x 768.
     const transform = () =>

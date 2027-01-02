@@ -11,6 +11,7 @@ import { useRevealSelection } from "@/hooks/useRevealSelection";
 import { useEditor } from "@/state/EditorContext";
 import { useMapStore } from "@/state/MapStoreContext";
 import type { Point, Viewport } from "@/types";
+import { BackToSteps } from "./BackToSteps";
 import { ConnectionLayer } from "./ConnectionLayer";
 import { EmptyState } from "./EmptyState";
 import { LinkHint } from "./LinkHint";
@@ -365,6 +366,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
         ))}
       </div>
       {map && !map.nodes.length && <EmptyState onAdd={onAddFirst} />}
+      <BackToSteps viewport={viewport} sizeOf={sizes.sizeOf} />
       {linkFrom && <LinkHint onCancel={() => setLinkFrom(null)} />}
     </main>
   );
