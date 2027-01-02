@@ -2,11 +2,16 @@
   <circle cx="32" cy="32" r="32" fill="#5b2391"/>
   <path fill="#ffffff" d="M8 46V18h6l5.5 12L25 18h6v28h-6V30l-3.5 9h-4L14 30v16z"/>
   <path fill="#ffffff" d="M33 46V18h6l5.5 12L50 18v12l-3.5 9h-4L39 30v16z"/>
-  <!-- The right-hand bar of the second M, in belt colours. -->
-  <g>
-    <rect x="50" y="18" width="6" height="7" fill="#000000"/><!-- black -->
-    <rect x="50" y="25" width="6" height="7" fill="#b07a45"/><!-- brown -->
-    <rect x="50" y="32" width="6" height="7" fill="#9a6fd0"/><!-- purple -->
-    <rect x="50" y="39" width="6" height="7" fill="#4169e1"/><!-- blue -->
+  <!-- The right-hand bar of the second M, in belt colours, slanted like "MAP" in the wordmark. -->
+  <clipPath id="bar">
+    <rect x="50" y="18" width="6" height="28"/>
+  </clipPath>
+  <g clip-path="url(#bar)">
+    <g transform="rotate(-27.5 53 32)">
+      <rect x="33" y="2" width="40" height="23.8" fill="#000000"/><!-- black -->
+      <rect x="33" y="25.8" width="40" height="6.2" fill="#b07a45"/><!-- brown -->
+      <rect x="33" y="32" width="40" height="6.2" fill="#9a6fd0"/><!-- purple -->
+      <rect x="33" y="38.2" width="40" height="23.8" fill="#4169e1"/><!-- blue -->
+    </g>
   </g>
 </svg>
