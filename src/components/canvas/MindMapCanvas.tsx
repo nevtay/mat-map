@@ -17,36 +17,27 @@ import { EmptyState } from "./EmptyState";
 import { LinkHint } from "./LinkHint";
 import { StepCard } from "./StepCard";
 
+/** Where a one-pointer gesture began, on screen, and where the view was then. */
+interface Start {
+  sx: number;
+  sy: number;
+  moved: boolean;
+  vx: number;
+  vy: number;
+}
+
 type Gesture =
-  | {
-      type: "pan";
-      sx: number;
-      sy: number;
-      moved: boolean;
-      vx: number;
-      vy: number;
-    }
-  | {
-      type: "node";
-      sx: number;
-      sy: number;
-      moved: boolean;
-      id: string;
-      x0: number;
-      y0: number;
-    }
-  | { type: "edge"; sx: number; sy: number; moved: boolean; id: string }
-  | {
+  | (Start & { type: "pan" })
+  | (Start & { type: "node"; id: string; x0: number; y0: number })
+  | (Start & { type: "edge"; id: string })
+  | (Start & {
       type: "elabel";
-      sx: number;
-      sy: number;
-      moved: boolean;
       connectionId: string;
       to: string;
       x0: number;
       y0: number;
-    }
-  | { type: "link"; sx: number; sy: number; moved: boolean; from: string }
+    })
+  | (Start & { type: "link"; from: string })
   | { type: "pinch"; d0: number; vp0: Viewport; cx: number; cy: number };
 
 /** Anything on the canvas that a double-click must not turn into a new step. */
@@ -61,7 +52,7 @@ interface Props {
 
 /** The pannable, zoomable mat: steps, connections and every pointer gesture on them. */
 export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
-  const { map, apply, checkpoint } = useMapStore();
+  const { map, apply, checkpoint, viewOnly } = useMapStore();
   const { selection, select, linkFrom, setLinkFrom } = useEditor();
   const { addStepAt, connect } = useMapActions();
   const { vp, setVp, stageRef, persistSoon, stopGlide } = viewport;
@@ -118,7 +109,13 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
       };
       return;
     }
-    const start = { sx: e.clientX, sy: e.clientY, moved: false };
+    const start = {
+      sx: e.clientX,
+      sy: e.clientY,
+      moved: false,
+      vx: vp.x,
+      vy: vp.y,
+    };
     const handle = target.closest<HTMLElement>("[data-handle]");
     const node = target.closest<HTMLElement>("[data-node]");
     const label = target.closest<HTMLElement>("[data-elabel]");
@@ -159,7 +156,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
         type: "edge",
         id: edge.getAttribute("data-edge")!,
       };
-    else gesture.current = { ...start, type: "pan", vx: vp.x, vy: vp.y };
+    else gesture.current = { ...start, type: "pan" };
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -192,7 +189,9 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
     const firstMove = !g.moved;
     g.moved = true;
 
-    if (g.type === "pan") setVp({ x: g.vx + dx, y: g.vy + dy, k: vp.k });
+    // In view mode nothing can be dragged, so a drag that starts on an item pans the mat.
+    if (g.type === "pan" || viewOnly)
+      setVp({ x: g.vx + dx, y: g.vy + dy, k: vp.k });
     else if (g.type === "node") {
       if (firstMove) {
         checkpoint();
@@ -241,6 +240,10 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
     }
     gesture.current = null;
 
+    if (viewOnly && g.moved) {
+      persistSoon();
+      return;
+    }
     if (g.type === "pan") {
       if (g.moved) persistSoon();
       else if (linkFrom) setLinkFrom(null);
@@ -283,6 +286,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
 
   const onDoubleClick = (e: React.MouseEvent) => {
     if (
+      viewOnly ||
       pressedOnItem.current ||
       (e.target as HTMLElement).closest(ITEM_SELECTOR)
     )
@@ -330,6 +334,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
       className="mm-stage absolute inset-0 overflow-hidden"
       aria-label="Mind map canvas"
       data-testid="canvas"
+      data-view={viewOnly || undefined}
       style={{
         backgroundSize: `${GRID_SIZE * vp.k}px ${GRID_SIZE * vp.k}px`,
         backgroundPosition: `${vp.x}px ${vp.y}px`,
@@ -365,7 +370,9 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
           />
         ))}
       </div>
-      {map && !map.nodes.length && <EmptyState onAdd={onAddFirst} />}
+      {map && !map.nodes.length && (
+        <EmptyState onAdd={onAddFirst} viewOnly={viewOnly} />
+      )}
       <BackToSteps viewport={viewport} sizeOf={sizes.sizeOf} />
       {linkFrom && <LinkHint onCancel={() => setLinkFrom(null)} />}
     </main>

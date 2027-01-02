@@ -31,6 +31,9 @@ export interface MapStore {
   canUndo: boolean;
   canRedo: boolean;
   restored: LibraryState["restored"];
+  /** View mode: maps can be opened, panned and read, but nothing in them can change. */
+  viewOnly: boolean;
+  setViewOnly: (on: boolean) => void;
   saveStatus: SaveStatus;
   saveError: string | null;
   adapter: StorageAdapter;
@@ -59,6 +62,14 @@ function readLastMapId(): string | null {
   }
 }
 
+function readViewOnly(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.viewOnly) === "true";
+  } catch {
+    return false;
+  }
+}
+
 export function MapStoreProvider({
   adapter,
   children,
@@ -69,6 +80,16 @@ export function MapStoreProvider({
   const [state, dispatch] = useReducer(libraryReducer, initialLibrary);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [viewOnly, setViewOnlyState] = useState(readViewOnly);
+  const setViewOnly = useCallback((on: boolean) => {
+    setViewOnlyState(on);
+    dispatch({ type: "endGroup" });
+    try {
+      localStorage.setItem(STORAGE_KEYS.viewOnly, String(on));
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
   /** Last version of each map handed to the adapter, by id */
   const saved = useRef(new Map<string, MindMap>());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -146,19 +167,24 @@ export function MapStoreProvider({
   }, [state.currentId]);
 
   const apply = useCallback(
-    (action: MapAction, history?: HistoryMode) =>
-      dispatch({ type: "apply", action, history }),
-    [],
+    (action: MapAction, history?: HistoryMode) => {
+      // The one change view mode allows: remembering where the user is looking.
+      if (viewOnly && action.type !== "setViewport") return;
+      dispatch({ type: "apply", action, history });
+    },
+    [viewOnly],
   );
 
-  const store = useMemo<MapStore>(
-    () => ({
+  const store = useMemo<MapStore>(() => {
+    const full: MapStore = {
       maps: state.maps,
       map: currentMap(state),
       loaded: state.loaded,
-      canUndo: state.past.length > 0,
-      canRedo: state.future.length > 0,
+      canUndo: !viewOnly && state.past.length > 0,
+      canRedo: !viewOnly && state.future.length > 0,
       restored: state.restored,
+      viewOnly,
+      setViewOnly,
       saveStatus,
       saveError,
       adapter,
@@ -199,9 +225,23 @@ export function MapStoreProvider({
       },
       deleteMap: (id) =>
         dispatch({ type: "delete", id, fallback: createMap() }),
-    }),
-    [state, saveStatus, saveError, adapter, apply],
-  );
+    };
+    if (!viewOnly) return full;
+    const blocked = () => {};
+    return {
+      ...full,
+      checkpoint: blocked,
+      undo: blocked,
+      redo: blocked,
+      // Hands back a map without adding it.
+      createMap: (name?: string) => createMap(name),
+      addExample: blocked,
+      importMap: () => Promise.reject(new Error("View mode is on.")),
+      renameMap: blocked,
+      duplicateMap: blocked,
+      deleteMap: blocked,
+    };
+  }, [state, saveStatus, saveError, adapter, apply, viewOnly, setViewOnly]);
 
   return <MapStoreCtx.Provider value={store}>{children}</MapStoreCtx.Provider>;
 }

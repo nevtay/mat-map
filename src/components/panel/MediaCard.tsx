@@ -7,7 +7,8 @@ export function MediaCard({
   onView,
 }: {
   media: MediaItem;
-  onRemove: () => void;
+  /** Left out where the media can't be removed. */
+  onRemove?: () => void;
   onView: () => void;
 }) {
   const src = mediaSrc(media);
@@ -64,14 +65,16 @@ export function MediaCard({
         <span className="truncate text-[11px] text-ink2" title={media.name}>
           {media.name}
         </span>
-        <button
-          type="button"
-          onClick={onRemove}
-          className="shrink-0 rounded-full px-1.5 text-xs text-ink3 hover:text-danger"
-          aria-label={`Remove ${media.name}`}
-        >
-          ✕
-        </button>
+        {onRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            className="shrink-0 rounded-full px-1.5 text-xs text-ink3 hover:text-danger"
+            aria-label={`Remove ${media.name}`}
+          >
+            ✕
+          </button>
+        )}
       </div>
     </li>
   );

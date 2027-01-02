@@ -62,7 +62,7 @@ src/
   hooks/                 useTheme, useViewport, useNodeSizes, useMapActions, useKeyboardShortcuts, useRevealSelection, useCenterOnRestore, useStepClipboard, useInert, useMediaQuery
   components/
     ui/                  NeuButton, Icon, Section, Wordmark (primitives)
-    layout/              TopBar, ZoomControls, FloatingHistory, ShortcutsButton, ShortcutsModal, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
+    layout/              TopBar, ZoomControls, FloatingHistory, ShortcutsButton, ViewModeButton, RoundButton, ShortcutsModal, Modal, ExportPreview, ExportingOverlay, DeleteStepModal, ClearMapModal
     canvas/              MindMapCanvas (all pointer gestures), StepCard, ConnectionLayer, EmptyState, LinkHint, BackToSteps
     drawer/              MapDrawer (incl. Import plan), MapListItem
     panel/               DetailsPanel → StepEditor | ConnectionEditor, CategoryPicker, MediaSection, MediaCard, ConnectionsList
@@ -112,6 +112,7 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 - Below 768px the details panel is a bottom sheet. `useRevealSelection` slides the mat (`viewport.glideTo`) so a newly selected step or connection sits 30px above it. It finds the sheet by `data-details` and reads `offsetHeight`, which ignores the slide-in transform.
 - Undo/redo set `restored` (the map before and after). `useCenterOnRestore` glides to what differs, found by comparing object references, and drops a selection that the change removes or brings back so the panel doesn't open.
 - Copy/paste uses the app's own clipboard (`useStepClipboard`), not the system's. A step is copied without its connections, the same as the panel's Duplicate button (both use `copyStep`).
+- View mode (`viewOnly` in `useMapStore`, remembered in localStorage) blocks every map change in the store itself, except saving the viewport. Hiding controls is on top of that, so a new way to edit must go through the store, and its control should be hidden when `viewOnly`. The panel shows `StepView` / `ConnectionView` instead of the editors: a new field shown in an editor needs adding there too.
 - `exportPng.ts` reads colours from CSS variables at export time, so the PNG matches the active theme. New visual elements on cards must also be drawn there.
 - PNG export draws at 2x, lowered by `exportScale` so the canvas stays under about 16 million pixels (iOS Safari's limit). A map too spread out for even 0.5x throws `ExportTooLargeError`. `App.exportImage` then opens the download modal with no image (`blob: null` plus the error text), PNG disabled and JSON still downloadable. The same happens if the browser can't draw the image.
 - The top bar hides Undo/Redo below 768px (`md`), so `App` renders `FloatingHistory` there, switched with `useMediaQuery('(max-width: 767px)')` rather than CSS. That keeps a single "Undo" button in the DOM (tests query by name). The same `isPhone` check moves Download, Clear map and the theme toggle from the top bar into the maps drawer, to leave room for the map name. To test the phone layout, override `window.matchMedia` (see the "floating undo/redo" tests in `App.test.tsx`).

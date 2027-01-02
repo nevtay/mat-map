@@ -36,8 +36,17 @@ export function TopBar({
   onClearMap,
   compact,
 }: Props) {
-  const { map, renameMap, endGroup, undo, canUndo, redo, canRedo, saveStatus } =
-    useMapStore();
+  const {
+    map,
+    renameMap,
+    endGroup,
+    undo,
+    canUndo,
+    redo,
+    canRedo,
+    saveStatus,
+    viewOnly,
+  } = useMapStore();
 
   return (
     <header
@@ -63,51 +72,60 @@ export function TopBar({
           </span>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <label htmlFor="map-name" className="sr-only">
-            Map name
-          </label>
-          <input
-            id="map-name"
-            autoComplete="off"
-            placeholder="Name this map"
-            value={map?.name ?? ""}
-            onChange={(e) => map && renameMap(map.id, e.target.value)}
-            onBlur={() => {
-              endGroup();
-              if (map && !map.name.trim()) renameMap(map.id, "Untitled map");
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className="display w-full min-w-0 rounded-2xl bg-transparent px-2.5 py-1 text-lg font-bold uppercase tracking-wide shadow-nm-in-sm outline-none placeholder:text-ink3 focus:shadow-nm-in md:px-3 md:py-1.5 md:text-2xl lg:text-[28px]"
-          />
-        </div>
+        {viewOnly ? (
+          <h1 className="display min-w-0 flex-1 truncate px-2.5 text-lg font-bold uppercase tracking-wide md:px-3 md:text-2xl lg:text-[28px]">
+            {map?.name || "Untitled map"}
+          </h1>
+        ) : (
+          <>
+            <div className="min-w-0 flex-1">
+              <label htmlFor="map-name" className="sr-only">
+                Map name
+              </label>
+              <input
+                id="map-name"
+                autoComplete="off"
+                placeholder="Name this map"
+                value={map?.name ?? ""}
+                onChange={(e) => map && renameMap(map.id, e.target.value)}
+                onBlur={() => {
+                  endGroup();
+                  if (map && !map.name.trim())
+                    renameMap(map.id, "Untitled map");
+                }}
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                className="display w-full min-w-0 rounded-2xl bg-transparent px-2.5 py-1 text-lg font-bold uppercase tracking-wide shadow-nm-in-sm outline-none placeholder:text-ink3 focus:shadow-nm-in md:px-3 md:py-1.5 md:text-2xl lg:text-[28px]"
+              />
+            </div>
 
-        <span
-          className="label hidden whitespace-nowrap lg:inline"
-          aria-live="polite"
-        >
-          {STATUS_TEXT[saveStatus]}
-        </span>
+            <span
+              className="label hidden whitespace-nowrap lg:inline"
+              aria-live="polite"
+            >
+              {STATUS_TEXT[saveStatus]}
+            </span>
 
-        <NeuButton
-          className="hidden h-10 w-10 shrink-0 md:grid"
-          onClick={undo}
-          disabled={!canUndo}
-          aria-label="Undo"
-          title="Undo (Ctrl+Z)"
-        >
-          <Icon name="undo" />
-        </NeuButton>
-        <NeuButton
-          className="hidden h-10 w-10 shrink-0 md:grid"
-          onClick={redo}
-          disabled={!canRedo}
-          aria-label="Redo"
-          title="Redo (Ctrl+Shift+Z)"
-        >
-          <Icon name="undo" style={{ transform: "scaleX(-1)" }} />
-        </NeuButton>
-        {!compact && (
+            <NeuButton
+              className="hidden h-10 w-10 shrink-0 md:grid"
+              onClick={undo}
+              disabled={!canUndo}
+              aria-label="Undo"
+              title="Undo (Ctrl+Z)"
+            >
+              <Icon name="undo" />
+            </NeuButton>
+            <NeuButton
+              className="hidden h-10 w-10 shrink-0 md:grid"
+              onClick={redo}
+              disabled={!canRedo}
+              aria-label="Redo"
+              title="Redo (Ctrl+Shift+Z)"
+            >
+              <Icon name="undo" style={{ transform: "scaleX(-1)" }} />
+            </NeuButton>
+          </>
+        )}
+        {!compact && !viewOnly && (
           <NeuButton
             className="h-9 w-9 shrink-0 sm:h-10 sm:w-10"
             onClick={onClearMap}
@@ -148,15 +166,17 @@ export function TopBar({
             </span>
           </NeuButton>
         )}
-        <NeuButton
-          variant="primary"
-          className="flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-sm sm:h-10 sm:px-4"
-          onClick={onAddStep}
-          aria-label="Add step"
-        >
-          <Icon name="plus" size={16} strokeWidth={2.4} />
-          <span className="hidden sm:inline">Step</span>
-        </NeuButton>
+        {!viewOnly && (
+          <NeuButton
+            variant="primary"
+            className="flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-sm sm:h-10 sm:px-4"
+            onClick={onAddStep}
+            aria-label="Add step"
+          >
+            <Icon name="plus" size={16} strokeWidth={2.4} />
+            <span className="hidden sm:inline">Step</span>
+          </NeuButton>
+        )}
       </div>
     </header>
   );

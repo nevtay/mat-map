@@ -9,6 +9,7 @@ import { FloatingHistory } from "@/components/layout/FloatingHistory";
 import { ShortcutsButton } from "@/components/layout/ShortcutsButton";
 import { ShortcutsModal } from "@/components/layout/ShortcutsModal";
 import { TopBar } from "@/components/layout/TopBar";
+import { ViewModeButton } from "@/components/layout/ViewModeButton";
 import { ZoomControls } from "@/components/layout/ZoomControls";
 import { DetailsPanel } from "@/components/panel/DetailsPanel";
 import { NeuButton } from "@/components/ui/NeuButton";
@@ -117,16 +118,25 @@ export function App() {
   };
 
   const clipboard = useStepClipboard(viewport, sizes.sizeOf);
+  const { viewOnly } = store;
+
+  const setViewMode = (on: boolean) => {
+    store.setViewOnly(on);
+    editor.setLinkFrom(null);
+    editor.setConfirmDelete(null);
+    toast(on ? "View mode enabled" : "Editing enabled");
+  };
 
   useKeyboardShortcuts(
     {
       undo: store.undo,
       redo: store.redo,
-      addStep,
+      addStep: () => !viewOnly && addStep(),
       showShortcuts: () => setShowShortcuts(true),
       copy: clipboard.copy,
-      paste: clipboard.paste,
+      paste: () => !viewOnly && clipboard.paste(),
       deleteSelection: () => {
+        if (viewOnly) return;
         const s = editor.selection;
         // Undo can remove the selected item and leave it selected, so check it's still on the map.
         if (s?.type === "edge") {
@@ -181,7 +191,11 @@ export function App() {
           onFit={viewport.fit}
         />
         <ShortcutsButton onClick={() => setShowShortcuts(true)} />
-        {isPhone && (
+        <ViewModeButton
+          viewOnly={viewOnly}
+          onClick={() => setViewMode(!viewOnly)}
+        />
+        {isPhone && !viewOnly && (
           <FloatingHistory
             canUndo={store.canUndo}
             canRedo={store.canRedo}
@@ -213,15 +227,17 @@ export function App() {
                   <Icon name={resolved === "dark" ? "moon" : "sun"} />
                   Theme
                 </NeuButton>
-                <NeuButton
-                  variant="pill-muted"
-                  className="flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-semibold"
-                  onClick={() => setConfirmClear(true)}
-                  disabled={!store.map?.nodes.length}
-                >
-                  <Icon name="trash" />
-                  Clear map
-                </NeuButton>
+                {!viewOnly && (
+                  <NeuButton
+                    variant="pill-muted"
+                    className="flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-semibold"
+                    onClick={() => setConfirmClear(true)}
+                    disabled={!store.map?.nodes.length}
+                  >
+                    <Icon name="trash" />
+                    Clear map
+                  </NeuButton>
+                )}
               </>
             )
           }
@@ -257,7 +273,10 @@ export function App() {
       )}
       {exporting && <ExportingOverlay />}
       {showShortcuts && (
-        <ShortcutsModal onClose={() => setShowShortcuts(false)} />
+        <ShortcutsModal
+          viewOnly={viewOnly}
+          onClose={() => setShowShortcuts(false)}
+        />
       )}
       {confirmClear && store.map && (
         <ClearMapModal

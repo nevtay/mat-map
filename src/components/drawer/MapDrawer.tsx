@@ -90,56 +90,59 @@ export function MapDrawer({
             <Icon name="close" size={16} />
           </NeuButton>
         </div>
-        <div className="px-5 pb-3">
-          <NeuButton
-            variant="primary"
-            className="w-full py-2.5 text-sm"
-            onClick={() => {
-              store.createMap();
-              select(null);
-              close();
-              onFocusName();
-            }}
-          >
-            New map
-          </NeuButton>
-          <NeuButton
-            variant="pill"
-            className="mt-3 w-full rounded-2xl py-2.5 text-sm font-semibold text-ink2"
-            onClick={() => {
-              store.addExample();
-              select(null);
-              close();
-            }}
-          >
-            Add example: Closed guard chain
-          </NeuButton>
-          <NeuButton
-            variant="pill"
-            className="mt-3 w-full rounded-2xl py-2.5 text-sm font-semibold text-ink2"
-            onClick={() => fileRef.current?.click()}
-          >
-            Import plan
-          </NeuButton>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            aria-label="Plan file"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) void importFile(file);
-            }}
-          />
-        </div>
+        {!store.viewOnly && (
+          <div className="px-5 pb-3">
+            <NeuButton
+              variant="primary"
+              className="w-full py-2.5 text-sm"
+              onClick={() => {
+                store.createMap();
+                select(null);
+                close();
+                onFocusName();
+              }}
+            >
+              New map
+            </NeuButton>
+            <NeuButton
+              variant="pill"
+              className="mt-3 w-full rounded-2xl py-2.5 text-sm font-semibold text-ink2"
+              onClick={() => {
+                store.addExample();
+                select(null);
+                close();
+              }}
+            >
+              Add example: Closed guard chain
+            </NeuButton>
+            <NeuButton
+              variant="pill"
+              className="mt-3 w-full rounded-2xl py-2.5 text-sm font-semibold text-ink2"
+              onClick={() => fileRef.current?.click()}
+            >
+              Import plan
+            </NeuButton>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              aria-label="Plan file"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void importFile(file);
+              }}
+            />
+          </div>
+        )}
         <ul className="scroll-thin flex-1 space-y-3 overflow-y-auto px-5 pb-6 pt-2">
           {maps.map((m) => (
             <MapListItem
               key={m.id}
               map={m}
               current={m.id === store.map?.id}
+              readOnly={store.viewOnly}
               onOpen={() => {
                 store.openMap(m.id);
                 select(null);

@@ -11,6 +11,13 @@ const PATHS = {
   ),
   download: <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  pencil: <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />,
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />

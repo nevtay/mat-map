@@ -2,11 +2,13 @@ import { useInert } from "@/hooks/useInert";
 import { useEditor } from "@/state/EditorContext";
 import { useMapStore } from "@/state/MapStoreContext";
 import { ConnectionEditor } from "./ConnectionEditor";
+import { ConnectionView } from "./ConnectionView";
 import { StepEditor } from "./StepEditor";
+import { StepView } from "./StepView";
 
 /** Right-hand panel (bottom sheet on phones) for the selected step or connection. */
 export function DetailsPanel() {
-  const { map } = useMapStore();
+  const { map, viewOnly } = useMapStore();
   const { selection, linkFrom } = useEditor();
   const step =
     selection?.type === "node"
@@ -37,14 +39,28 @@ export function DetailsPanel() {
           paddingBottom: "calc(24px + env(safe-area-inset-bottom, 0px))",
         }}
       >
-        {map && step && <StepEditor key={step.id} map={map} step={step} />}
-        {map && connection && (
-          <ConnectionEditor
-            key={connection.id}
-            map={map}
-            connection={connection}
-          />
-        )}
+        {map &&
+          step &&
+          (viewOnly ? (
+            <StepView key={step.id} map={map} step={step} />
+          ) : (
+            <StepEditor key={step.id} map={map} step={step} />
+          ))}
+        {map &&
+          connection &&
+          (viewOnly ? (
+            <ConnectionView
+              key={connection.id}
+              map={map}
+              connection={connection}
+            />
+          ) : (
+            <ConnectionEditor
+              key={connection.id}
+              map={map}
+              connection={connection}
+            />
+          ))}
       </div>
     </aside>
   );

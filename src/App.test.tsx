@@ -360,6 +360,115 @@ describe("App", () => {
     });
   });
 
+  describe("view mode", () => {
+    beforeEach(() => localStorage.clear());
+    afterAll(() => localStorage.clear());
+
+    const enter = async () =>
+      userEvent.click(screen.getByRole("button", { name: "Enable view mode" }));
+    const details = () =>
+      screen.getByRole("complementary", { name: "Details" });
+    const noButton = (name: string | RegExp) =>
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    const viewApp = async () => {
+      localStorage.setItem("matmap.viewOnly", "true");
+      renderWithProviders(<App />, { adapter: new MemoryAdapter() });
+      await screen.findByRole("button", { name: "Armbar" });
+    };
+
+    it("hides the editing controls until Edit is pressed", async () => {
+      await renderApp();
+      await enter();
+      for (const name of [
+        "Add step",
+        "Undo",
+        "Redo",
+        "Clear map",
+        "Enable view mode",
+      ])
+        noButton(name);
+      expect(screen.queryByLabelText("Map name")).toBeNull();
+      expect(
+        screen.getByRole("heading", { name: "Closed guard chain (example)" }),
+      ).toBeInTheDocument();
+
+      const edit = screen.getByRole("button", { name: "Enable editing" });
+      // The floating button is the way back; the top bar leaves its room to the name.
+      expect(screen.getByRole("banner")).not.toContainElement(edit);
+      expect(screen.getByRole("status")).toHaveTextContent("View mode enabled");
+      await userEvent.click(edit);
+      expect(screen.getByRole("status")).toHaveTextContent("Editing enabled");
+      expect(screen.getByLabelText("Map name")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Add step" }),
+      ).toBeInTheDocument();
+    });
+
+    it("is remembered on this device", async () => {
+      await viewApp();
+      expect(
+        screen.getByRole("button", { name: "Enable editing" }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a step's details with nothing to change", async () => {
+      await viewApp();
+      clickStep("Mount");
+      const panel = within(details());
+      expect(panel.getByRole("heading", { name: "Mount" })).toBeInTheDocument();
+      expect(panel.getByText(/Land high, low knees/)).toBeInTheDocument();
+      expect(panel.queryByRole("textbox")).toBeNull();
+      for (const name of [/Delete/, "Duplicate", /Connect to/, /Add media/])
+        expect(panel.queryByRole("button", { name })).toBeNull();
+    });
+
+    it("ignores the editing keys", async () => {
+      await viewApp();
+      const count = () =>
+        screen.getByTestId("canvas").querySelectorAll("[data-node]").length;
+      const before = count();
+      clickStep("Mount");
+      await userEvent.keyboard("n{Meta>}c{/Meta}{Meta>}v{/Meta}{Delete}");
+      expect(count()).toBe(before);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("pans instead of moving a dragged step, and ignores double-clicks", async () => {
+      await viewApp();
+      const card = screen.getByRole("button", { name: "Mount" });
+      const canvas = screen.getByTestId("canvas");
+      const layer = canvas.querySelector<HTMLElement>(".mm-layer")!;
+      const at = [card.style.left, card.style.top, layer.style.transform];
+
+      fireEvent.pointerDown(card, { pointerId: 1, clientX: 10, clientY: 10 });
+      fireEvent.pointerMove(card, { pointerId: 1, clientX: 90, clientY: 70 });
+      fireEvent.pointerUp(card, { pointerId: 1, clientX: 90, clientY: 70 });
+      expect([card.style.left, card.style.top]).toEqual(at.slice(0, 2));
+      expect(layer.style.transform).not.toBe(at[2]);
+
+      const before = canvas.querySelectorAll("[data-node]").length;
+      fireEvent.doubleClick(canvas, { clientX: 5, clientY: 5 });
+      expect(canvas.querySelectorAll("[data-node]")).toHaveLength(before);
+    });
+
+    it("leaves only opening maps in the maps menu", async () => {
+      await viewApp();
+      await userEvent.click(screen.getByRole("button", { name: "Your maps" }));
+      const drawer = within(
+        screen.getByRole("complementary", { name: "Your maps" }),
+      );
+      for (const name of [
+        "New map",
+        "Import plan",
+        /^Add example/,
+        /^Rename/,
+        /^Duplicate/,
+        /^Delete/,
+      ])
+        expect(drawer.queryByRole("button", { name })).toBeNull();
+    });
+  });
+
   describe("copy and paste", () => {
     const titled = (name: string) => screen.queryAllByRole("button", { name });
 

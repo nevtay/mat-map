@@ -352,6 +352,41 @@ body {
   cursor: grabbing;
 }
 
+.mm-stage[data-view] .mm-handle {
+  display: none;
+}
+.mm-stage[data-view] :is(.mm-node, .mm-elabel, .mm-ewaypoint) {
+  cursor: pointer;
+}
+
+/* Tooltips fade in after a short pause, and leave without one. */
+.mm-tip {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s;
+}
+.mm-tip-anchor > button:focus-visible + .mm-tip {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0.5s;
+}
+/* Not on touch screens, where "hover" sticks after a tap. */
+@media (hover: hover) {
+  .mm-tip-anchor > button:hover + .mm-tip {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0.5s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-tip {
+    transition-duration: 0s;
+  }
+}
+
 .mm-slide {
   transition: transform 0.22s ease;
 }

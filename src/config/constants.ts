@@ -18,4 +18,5 @@ export const STORAGE_KEYS = {
   maps: "matmap.maps.v1",
   lastMap: "matmap.last",
   theme: "matmap.theme",
+  viewOnly: "matmap.viewOnly",
 } as const;
