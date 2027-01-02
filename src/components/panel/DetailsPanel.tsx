@@ -23,6 +23,7 @@ export function DetailsPanel() {
     <aside
       ref={asideRef}
       aria-label="Details"
+      data-details
       aria-hidden={!open}
       className={`mm-slide absolute inset-x-0 bottom-0 z-40 flex max-h-[58%] flex-col rounded-t-[24px] md:rounded-t-[28px] bg-base md:inset-x-auto md:bottom-4 md:right-4 md:top-[92px] md:max-h-none md:w-[380px] md:rounded-[28px] ${
         open

@@ -6,6 +6,7 @@ import { screenToWorld } from "@/lib/viewport";
 import type { NodeSizes } from "@/hooks/useNodeSizes";
 import type { ViewportApi } from "@/hooks/useViewport";
 import { useMapActions } from "@/hooks/useMapActions";
+import { useRevealSelection } from "@/hooks/useRevealSelection";
 import { useEditor } from "@/state/EditorContext";
 import { useMapStore } from "@/state/MapStoreContext";
 import type { Point, Viewport } from "@/types";
@@ -61,7 +62,10 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
   const { map, apply, checkpoint } = useMapStore();
   const { selection, select, linkFrom, setLinkFrom } = useEditor();
   const { addStepAt, connect } = useMapActions();
-  const { vp, setVp, stageRef, persistSoon } = viewport;
+  const { vp, setVp, stageRef, persistSoon, stopGlide } = viewport;
+  const noteTap = useRevealSelection(viewport, sizes.sizeOf);
+  // Lowest point of the connection under the pointer, noted on press.
+  const edgeBottom = useRef(0);
 
   const pointers = useRef(new Map<number, Point>());
   const gesture = useRef<Gesture | null>(null);
@@ -94,6 +98,7 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
     pressedOnItem.current = !!target.closest(ITEM_SELECTOR);
     // The canvas blocks selection, so the browser won't collapse an existing one (e.g. from Select All) on click; do it here.
     window.getSelection()?.removeAllRanges();
+    stopGlide();
     if (target.closest("[data-overlay]")) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -115,6 +120,11 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
     const node = target.closest<HTMLElement>("[data-node]");
     const label = target.closest<HTMLElement>("[data-elabel]");
     const edge = target.closest<Element>("[data-edge]");
+    // A label has its own box; on a bare line, the tapped point will do.
+    edgeBottom.current = local(
+      e.clientX,
+      label ? label.getBoundingClientRect().bottom : e.clientY,
+    ).y;
     if (handle)
       gesture.current = {
         ...start,
@@ -240,9 +250,15 @@ export function MindMapCanvas({ viewport, sizes, onAddFirst }: Props) {
         else connect(linkFrom, g.id);
       } else select({ type: "node", id: g.id });
     } else if (g.type === "edge") {
-      if (!g.moved) select({ type: "edge", id: g.id });
+      if (!g.moved) {
+        noteTap(g.id, edgeBottom.current);
+        select({ type: "edge", id: g.id });
+      }
     } else if (g.type === "elabel") {
-      if (!g.moved) select({ type: "edge", id: g.connectionId });
+      if (!g.moved) {
+        noteTap(g.connectionId, edgeBottom.current);
+        select({ type: "edge", id: g.connectionId });
+      }
     } else if (g.type === "link") {
       setPreview(null);
       const hit = document

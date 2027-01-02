@@ -12,11 +12,15 @@ import type { HistoryMode } from "@/state/libraryReducer";
 import type { MindMap, Size, Viewport } from "@/types";
 
 const DEFAULT_VP: Viewport = { x: 0, y: 0, k: 1 };
+const GLIDE_MS = 300;
 
 export interface ViewportApi {
   vp: Viewport;
   stageRef: React.RefObject<HTMLDivElement>;
   setVp: (vp: Viewport) => void;
+  /** Move to `next` with a short animation. Any other viewport change cancels it. */
+  glideTo: (next: Viewport) => void;
+  stopGlide: () => void;
   /** Save the current viewport with the map after a short pause */
   persistSoon: () => void;
   zoomBy: (factor: number, at?: { x: number; y: number }) => void;
@@ -36,10 +40,21 @@ export function useViewport(
   const mapRef = useRef(map);
   mapRef.current = map;
 
-  const setVp = useCallback((next: Viewport) => {
+  const frame = useRef(0);
+  const stopGlide = useCallback(() => cancelAnimationFrame(frame.current), []);
+
+  const show = useCallback((next: Viewport) => {
     vpRef.current = next;
     setVpState(next);
   }, []);
+
+  const setVp = useCallback(
+    (next: Viewport) => {
+      stopGlide();
+      show(next);
+    },
+    [stopGlide, show],
+  );
 
   const persistSoon = useCallback(() => {
     clearTimeout(timer.current);
@@ -48,6 +63,33 @@ export function useViewport(
       800,
     );
   }, [apply]);
+
+  const glideTo = useCallback(
+    (next: Viewport) => {
+      stopGlide();
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        show(next);
+        persistSoon();
+        return;
+      }
+      const from = vpRef.current;
+      let start: number | undefined;
+      const step = (now: number) => {
+        start ??= now;
+        const t = Math.min(1, (now - start) / GLIDE_MS);
+        const eased = 1 - (1 - t) ** 3;
+        show({
+          x: from.x + (next.x - from.x) * eased,
+          y: from.y + (next.y - from.y) * eased,
+          k: from.k + (next.k - from.k) * eased,
+        });
+        if (t < 1) frame.current = requestAnimationFrame(step);
+        else persistSoon();
+      };
+      frame.current = requestAnimationFrame(step);
+    },
+    [stopGlide, show, persistSoon],
+  );
 
   const stageSize = () => {
     const r = stageRef.current?.getBoundingClientRect();
@@ -91,7 +133,13 @@ export function useViewport(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapId]);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      stopGlide();
+    },
+    [stopGlide],
+  );
 
-  return { vp, stageRef, setVp, persistSoon, zoomBy, fit };
+  return { vp, stageRef, setVp, glideTo, stopGlide, persistSoon, zoomBy, fit };
 }

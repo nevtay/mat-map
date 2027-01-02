@@ -310,6 +310,56 @@ describe("App", () => {
     });
   });
 
+  describe("keeping the selection above the details sheet", () => {
+    const realMatchMedia = window.matchMedia;
+    let height: jest.SpyInstance;
+
+    beforeEach(() => {
+      // jsdom has no layout: give the details sheet a height. The screen is 768 tall.
+      height = jest
+        .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+        .mockReturnValue(400);
+    });
+    afterEach(() => {
+      height.mockRestore();
+      window.matchMedia = realMatchMedia;
+    });
+
+    const open = async (phone: boolean, y: number) => {
+      window.matchMedia = ((query: string) => ({
+        matches: phone && query.includes("max-width"),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as unknown as typeof window.matchMedia;
+      const map = createMap("Half guard");
+      map.nodes = [createStep(100, y, { title: "Knee shield" })];
+      map.vp = { x: 0, y: 0, k: 1 };
+      await renderApp(new MemoryAdapter([map]));
+      clickStep("Knee shield");
+      return () =>
+        screen.getByTestId("canvas").querySelector<HTMLElement>(".mm-layer")!
+          .style.transform;
+    };
+
+    it("slides a covered step up to 30px above the sheet", async () => {
+      // Bottom of the card is 600 + 45; the sheet's top is at 768 - 400.
+      const transform = await open(true, 600);
+      await waitFor(() =>
+        expect(transform()).toBe("translate(0px, -307px) scale(1)"),
+      );
+    });
+
+    it.each([
+      ["a step that is already clear", true, 100],
+      ["larger screens", false, 600],
+    ])("does not move for %s", async (_, phone, y) => {
+      const transform = await open(phone, y);
+      await act(() => new Promise((done) => setTimeout(done, 400)));
+      expect(transform()).toBe("translate(0px, 0px) scale(1)");
+    });
+  });
+
   describe("floating undo/redo", () => {
     const realMatchMedia = window.matchMedia;
     afterEach(() => {
