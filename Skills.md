@@ -10,7 +10,7 @@ Each recipe lists the files to touch, in order, and the check that proves it wor
 Always finish with:
 
 ```bash
-npm run typecheck && npm test
+npm run format && npm run typecheck && npm test
 ```
 
 ---
@@ -19,9 +19,9 @@ npm run typecheck && npm test
 
 Example: a "Leg lock" type.
 
-1. `src/types/index.ts`: add `'leglock'` to `CategoryId`.
+1. `src/types/index.ts`: add `"leglock"` to `CategoryId`.
 2. `src/index.css`: add `--c-leglock: #……;` to `:root`. Pick a mid-tone that reads on both `#e6e3eb` and `#1e1b23`, or redefine it in both dark blocks.
-3. `src/config/categories.ts`: add `{ id: 'leglock', name: 'Leg lock', color: 'var(--c-leglock)' }` where it should appear in the picker.
+3. `src/config/categories.ts`: add `{ id: "leglock", name: "Leg lock", color: "var(--c-leglock)" }` where it should appear in the picker.
 4. Nothing else is needed. The picker, cards and PNG export read from `CATEGORIES`.
 
 **Check:** `CategoryPicker.test.tsx` counts `CATEGORIES.length` radios, so it still passes. Run the app and pick the new type.
@@ -34,10 +34,10 @@ Example: "lock a step so it can't be dragged".
 
 1. `src/types/index.ts`: add the field to `Step` (`locked?: boolean`). Optional fields avoid a migration. For a required field, bump `SCHEMA_VERSION` and default it in `migrate()`.
 2. `src/state/mapReducer.ts`: add the action to the `MapAction` union and a `case` returning a **new** map. Use the `mapStep` / `mapConnection` helpers.
-3. Call it from a component: `apply({ type: 'toggleLock', id }, 'push')`. Choose the history mode deliberately:
-   - discrete click → `'push'`
-   - typing → `{ key: 'field:' + id }` plus `onBlur={endGroup}`
-   - continuous or visual-only change → `'skip'`
+3. Call it from a component: `apply({ type: "toggleLock", id }, "push")`. Choose the history mode deliberately:
+   - discrete click → `"push"`
+   - typing → `{ key: "field:" + id }` plus `onBlur={endGroup}`
+   - continuous or visual-only change → `"skip"`
 4. `src/state/mapReducer.test.ts`: add a test that asserts the result and that the input was not mutated.
 
 ---

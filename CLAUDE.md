@@ -20,9 +20,11 @@ npm test               # jest
 npm run test:watch
 npm run test:coverage
 npm run typecheck
+npm run format        # Prettier, default settings
+npm run format:check
 ```
 
-Run `npm run typecheck && npm test` before calling a change done.
+Run `npm run format:check && npm run typecheck && npm test` before calling a change done.
 
 ## Layout
 
@@ -83,6 +85,7 @@ Never mutate a map. Reducers return new objects; persistence relies on reference
 
 ## Conventions
 
+- **Formatting:** Prettier with its default settings (`.prettierrc` is `{}`), pinned in `package.json`. Run `npm run format` rather than formatting by hand.
 - **Styling:** Tailwind utilities using the token colours (`bg-base`, `text-ink2`, `text-accent`, `shadow-nm`, `shadow-nm-in-sm`). Never hard-code a hex colour in a component. Add a token to all three blocks in `index.css` (`:root`, the dark media query, `[data-theme='dark']`) and, if needed, to `tailwind.config.ts`.
 - **Top bar:** purple with light text in both themes (the `--bar*` tokens; lighter in light mode). The zoom and floating undo/redo controls (`mm-bar mm-float`) match it in light mode only. `.mm-bar` in `index.css` overrides the tokens for everything inside it, so add any new token its contents use there too.
 - **Neumorphism:** raised = `shadow-nm*`, pressed/inputs = `shadow-nm-in*`, buttons get `nm-press`. Primary actions use `.btn-primary` (purple → black gradient).

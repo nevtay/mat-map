@@ -23,13 +23,15 @@ npm install
 npm run dev
 ```
 
-| Command             | What it does                               |
-| ------------------- | ------------------------------------------ |
-| `npm run dev`       | Dev server with hot reload                 |
-| `npm run build`     | Typecheck and build to `dist/`             |
-| `npm run preview`   | Serve the production build                 |
-| `npm test`          | Run the Jest + React Testing Library suite |
-| `npm run typecheck` | TypeScript only                            |
+| Command                | What it does                               |
+| ---------------------- | ------------------------------------------ |
+| `npm run dev`          | Dev server with hot reload                 |
+| `npm run build`        | Typecheck and build to `dist/`             |
+| `npm run preview`      | Serve the production build                 |
+| `npm test`             | Run the Jest + React Testing Library suite |
+| `npm run typecheck`    | TypeScript only                            |
+| `npm run format`       | Format the project with Prettier           |
+| `npm run format:check` | Report unformatted files                   |
 
 ## Shortcuts
 
@@ -51,6 +53,8 @@ Imported plans are limited to 5 MB, 500 steps and 20 media items per step. Inlin
 
 ## Deploying
 
-`npm run build` outputs a static site in `dist/`. Any static host works (Vercel, Netlify, GitHub Pages). On Vercel, import the repo; it detects Vite automatically.
+The app is on GitHub Pages. To deploy, run the **Deploy to GitHub Pages** workflow from the repo's Actions tab; pushing alone doesn't deploy.
+
+`npm run build` outputs a static site in `dist/`, built to be served from `/mat-map/`. To host it somewhere else, change `base` in `vite.config.ts` first.
 
 See `CLAUDE.md` for architecture and conventions, and `Skills.md` for extension recipes.
